@@ -43,91 +43,67 @@
     } catch (e) { /* storage blocked — fall back to the system setting */ }
   </script>
   <style>
-    /* Light theme (default). Every colour in the page lives here
-       as a variable, so dark mode can just swap them all at once. */
+    /* Light theme (default). Brand palette is three variables:
+       --ink (text / header), --accent (primary action) and --paper
+       (background + card family). Status colours only carry meaning
+       on the card left border and the badge. */
     :root {
-      --bg: #f4f6fb;
-      --card: #ffffff;
-      --text: #1d2433;
-      --muted: #6b7385;
-      --header-bg: #1d2433;
-      --header-text: #ffffff;
-      --banner-bg: #b91c1c;
-      --banner-text: #ffffff;
-      --tab-bg: #ffffff;
-      --tab-text: #1d2433;
-      --tab-border: #1d2433;
-      --tab-active-bg: #1d2433;
-      --tab-active-text: #ffffff;
-      --shadow: rgba(0, 0, 0, 0.08);
+      --ink: #1d2433;
+      --paper: #ffffff;
+      --accent: #15803d;
+      --on-accent: #ffffff;
+      --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
+      --danger: #b91c1c;
+      --bg: color-mix(in srgb, var(--ink) 6%, var(--paper));
+      --text: var(--ink);
+      --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      --header-bg: var(--ink);
+      --header-text: var(--paper);
       --free: #1f9d55;
       --busy: #d97706;
       --done: #2563eb;
       --broken: #9ca3af;
       --badge-text: #ffffff;
-      --btn-text: #ffffff;
-      --btn-report-bg: #fee2e2;
-      --btn-report-text: #b91c1c;
-      --btn-fixed-bg: #dcfce7;
-      --btn-fixed-text: #15803d;
     }
 
     /* Dark theme: follows the phone's setting automatically,
        unless the user has picked a theme with the toggle button. */
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
-        --bg: #0f141c;
-        --card: #1a212d;
-        --text: #e6e9ef;
-        --muted: #9aa3b2;
-        --header-bg: #232c3d;           /* lighter than bg so it stands out */
-        --header-text: #e6e9ef;
-        --banner-bg: #7f1d1d;
-        --banner-text: #fecaca;
-        --tab-bg: #1a212d;
-        --tab-text: #e6e9ef;
-        --tab-border: #9aa3b2;
-        --tab-active-bg: #e6e9ef;
-        --tab-active-text: #0f141c;
-        --shadow: rgba(0, 0, 0, 0.45);
+        --ink: #e6e9ef;
+        --paper: #1a212d;
+        --accent: #34d399;
+        --on-accent: #0f141c;
+        --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+        --danger: #f87171;
+        --bg: color-mix(in srgb, var(--paper) 75%, black);
+        --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+        --header-bg: var(--bg);
+        --header-text: var(--ink);
         --free: #34d399;
         --busy: #fbbf24;
         --done: #60a5fa;
         --broken: #9ca3af;
         --badge-text: #0f141c;
-        --btn-text: #0f141c;
-        --btn-report-bg: #7f1d1d;
-        --btn-report-text: #fecaca;
-        --btn-fixed-bg: #14532d;
-        --btn-fixed-text: #86efac;
       }
     }
     /* Dark theme forced by the toggle button. */
     :root[data-theme="dark"] {
-      --bg: #0f141c;
-      --card: #1a212d;
-      --text: #e6e9ef;
-      --muted: #9aa3b2;
-      --header-bg: #232c3d;
-      --header-text: #e6e9ef;
-      --banner-bg: #7f1d1d;
-      --banner-text: #fecaca;
-      --tab-bg: #1a212d;
-      --tab-text: #e6e9ef;
-      --tab-border: #9aa3b2;
-      --tab-active-bg: #e6e9ef;
-      --tab-active-text: #0f141c;
-      --shadow: rgba(0, 0, 0, 0.45);
+      --ink: #e6e9ef;
+      --paper: #1a212d;
+      --accent: #34d399;
+      --on-accent: #0f141c;
+      --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+      --danger: #f87171;
+      --bg: color-mix(in srgb, var(--paper) 75%, black);
+      --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      --header-bg: var(--bg);
+      --header-text: var(--ink);
       --free: #34d399;
       --busy: #fbbf24;
       --done: #60a5fa;
-      --broken: #9ca3b2;
+      --broken: #9ca3af;
       --badge-text: #0f141c;
-      --btn-text: #0f141c;
-      --btn-report-bg: #7f1d1d;
-      --btn-report-text: #fecaca;
-      --btn-fixed-bg: #14532d;
-      --btn-fixed-text: #86efac;
     }
     * { box-sizing: border-box; }
     body {
@@ -136,40 +112,54 @@
       background: var(--bg);
       color: var(--text);
     }
+    /* Header: title left, toggle right, via flex (no absolute positioning). */
     header {
-      position: relative;          /* so the toggle button can sit inside it */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       background: var(--header-bg);
       color: var(--header-text);
       padding: 16px;
-      text-align: center;
+      text-align: left;
     }
     header h1 { margin: 0; font-size: 1.3rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
 
-    /* Dark mode toggle button, pinned to the header's top-right corner. */
+    /* Dark mode toggle. Both SVG icons live inside; CSS shows the one
+       matching the current theme (moon in light, sun in dark). */
     #theme-toggle {
-      position: absolute;
-      top: 8px;
-      right: 8px;
+      flex: 0 0 auto;
       width: 44px;
       height: 44px;                /* big enough for thumbs */
-      font-size: 1.3rem;
-      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
       border: none;
-      border-radius: 10px;
       background: transparent;
       color: var(--header-text);
       cursor: pointer;
+    }
+    #theme-toggle svg { width: 20px; height: 20px; }
+    /* moon shows in light, sun in dark; no data-theme = follow system
+       (sun hidden by default, so a "no preference" system shows moon) */
+    .icon-sun { display: none; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
     }
 
     /* Error banner shown at the top for a few seconds */
     #banner {
       display: none;
-      background: var(--banner-bg);
-      color: var(--banner-text);
+      background: #b91c1c;         /* fixed: white text stays readable in both themes */
+      color: #ffffff;
       text-align: center;
       font-weight: 600;
-      padding: 10px 16px;
+      padding: 8px 16px;
     }
 
     /* Block tabs */
@@ -182,16 +172,16 @@
     }
     .tabs button {
       flex: 1;
-      padding: 10px;
-      border: 2px solid var(--tab-border);
-      background: var(--tab-bg);
-      color: var(--tab-text);
-      border-radius: 10px;
+      padding: 8px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      color: var(--text);
+      border-radius: 8px;
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .tabs button.active { background: var(--tab-active-bg); color: var(--tab-active-text); }
+    .tabs button.active { background: var(--ink); color: var(--paper); }
 
     main {
       max-width: 600px;
@@ -201,11 +191,11 @@
       gap: 12px;
     }
     .card {
-      background: var(--card);
-      border-radius: 14px;
+      background: var(--paper);
+      border-radius: 8px;
       padding: 16px;
+      border: 1.5px solid var(--line);
       border-left: 8px solid var(--free);
-      box-shadow: 0 1px 4px var(--shadow);
     }
     .card.busy   { border-left-color: var(--busy); }
     .card.done   { border-left-color: var(--done); }
@@ -215,9 +205,9 @@
     .name { font-size: 1.15rem; font-weight: 700; }
     .badge {
       font-size: 0.8rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
       color: var(--badge-text);
       background: var(--free);
     }
@@ -231,21 +221,31 @@
     .cycle { margin: 8px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
 
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .actions button {
+
+    /* ---- One button system: primary (accent) or secondary (outline) ---- */
+    .actions button, .queue-panel button, .modal-actions button {
       flex: 1;
       min-height: 44px;           /* big enough for thumbs */
-      border: none;
-      border-radius: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
       font-size: 0.95rem;
       font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
     }
-    .btn-start  { background: var(--free); color: var(--btn-text); }
-    .btn-done   { background: var(--done); color: var(--btn-text); }
-    .btn-report { background: var(--btn-report-bg); color: var(--btn-report-text); flex: 0 0 auto !important; padding: 0 14px; }
-    .btn-fixed  { background: var(--btn-fixed-bg); color: var(--btn-fixed-text); }
-    /* glow around my Start button when the machine is held for me */
-    .btn-start.mine { box-shadow: 0 0 0 3px var(--free), 0 0 14px var(--free); }
+    .btn-primary, .btn-start, .btn-done, .btn-go,
+    .queue-panel [data-action="join"] {
+      background: var(--accent);
+      color: var(--on-accent);
+      border: none;
+    }
+    .btn-secondary, .btn-report, .btn-fixed, .modal-actions #modal-cancel,
+    .queue-panel [data-action="leave"] {
+      background: transparent;
+      border: 1.5px solid var(--line);
+      color: var(--text);
+    }
+    .actions .btn-report { color: var(--danger); flex: 0 0 auto; }  /* danger by text only */
     /* grey text that replaces Start on machines held for someone else */
     .reserved {
       flex: 1;
@@ -253,8 +253,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      border-radius: 10px;
-      background: var(--bg);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--line);
+      background: transparent;
       color: var(--muted);
       font-size: 0.95rem;
       font-weight: 600;
@@ -262,39 +264,28 @@
 
     /* Waiting-line panels shown above the machine cards */
     .queue-panel {
-      background: var(--card);
-      border-radius: 14px;
+      background: var(--paper);
+      border-radius: 8px;
       padding: 12px 16px;
-      box-shadow: 0 1px 4px var(--shadow);
+      border: 1.5px solid var(--line);
       border-left: 8px solid var(--busy);
       display: grid;
-      gap: 10px;
+      gap: 8px;
     }
     /* turns green while a machine is being held for me */
     .queue-panel.assigned { border-left-color: var(--free); }
     .queue-claim {
-      background: var(--free);
-      color: var(--badge-text);
-      border-radius: 10px;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--text);
+      border-radius: 8px;
       padding: 12px;
       text-align: center;
       font-size: 1.1rem;
-      font-weight: 700;
+      font-weight: 600;
     }
     .queue-text  { font-size: 0.95rem; font-weight: 600; }
     .queue-muted { font-size: 0.85rem; color: var(--muted); }
     .queue-actions { display: flex; gap: 8px; }
-    .queue-panel button {
-      flex: 1;
-      min-height: 44px;           /* big enough for thumbs */
-      border: 2px solid var(--tab-border);
-      background: var(--tab-bg);
-      color: var(--tab-text);
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
 
     /* ---- Bottom-sheet modal for picking cycle + temperature ---- */
     #modal-overlay {
@@ -312,11 +303,10 @@
       bottom: 0;
       max-width: 600px;
       margin: 0 auto;
-      background: var(--card);
+      background: var(--paper);
       color: var(--text);
-      border-radius: 16px 16px 0 0;
+      border-radius: 8px 8px 0 0;
       padding: 16px;
-      box-shadow: 0 -4px 16px var(--shadow);
       z-index: 11;
       display: none;               /* hidden until the overlay is open */
     }
@@ -325,52 +315,67 @@
     #modal-overlay.open + #modal-sheet { display: block; }
     #modal-title { margin: 0 0 12px; font-size: 1.15rem; font-weight: 700; }
     .modal-label {
-      margin: 12px 0 6px;
+      margin: 12px 0 8px;
       font-size: 0.8rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
     }
-    /* big pill buttons for the choices; .sel marks the picked one */
+    /* Time/temperature choices as a segmented control; .sel = picked */
     .pill-row { display: flex; gap: 8px; }
     .pill {
       flex: 1;
       min-height: 44px;            /* big enough for thumbs */
-      border: 2px solid var(--tab-border);
-      border-radius: 999px;
-      background: var(--tab-bg);
-      color: var(--tab-text);
+      padding: 8px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--text);
       font-size: 0.95rem;
-      font-weight: 600;
+      font-weight: 400;
+      font-family: inherit;
       cursor: pointer;
     }
-    .pill.sel { background: var(--tab-active-bg); color: var(--tab-active-text); }
+    .pill.sel {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      font-weight: 700;
+    }
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
-    .modal-actions button {
-      flex: 1;
-      min-height: 44px;
-      border: none;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      background: var(--tab-bg);
-      color: var(--tab-text);
-    }
-    .modal-actions .btn-go { background: var(--free); color: var(--btn-text); }
 
-    footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
+    /* footer aligned with main's column, same width + side padding */
+    footer {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: left;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 16px;
+    }
   </style>
 </head>
 <body>
   <div id="banner"></div>
 
   <header>
-    <!-- Moon in light mode, sun in dark mode. -->
-    <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
-    <h1>Laundry Status</h1>
-    <p>Live status · Tualang</p>
+    <!-- Title left, theme toggle right (flex handles the layout). -->
+    <div>
+      <h1>Tualang Laundry</h1>
+      <p>Live machine status</p>
+    </div>
+    <!-- Both icons inside; CSS shows the one for the current theme. -->
+    <button id="theme-toggle" aria-label="Toggle dark mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+    </button>
   </header>
 
   <!-- One tab per college block. A/B/C = Tualang 1/2/3. -->
@@ -992,10 +997,9 @@
       return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
 
-    // Show moon in light mode (click for dark) and sun in dark mode.
-    function updateToggleIcon() {
-      themeToggle.textContent = currentTheme() === "dark" ? "☀️" : "🌙";
-    }
+    // Icons are two inline SVGs in the button; CSS picks which one to
+    // show based on data-theme / system preference, so nothing to set.
+    function updateToggleIcon() { }
 
     // Clicking flips light <-> dark, remembers the choice, and
     // refreshes the icon. localStorage can throw, so we wrap it.
