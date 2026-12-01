@@ -31,6 +31,16 @@
     header h1 { margin: 0; font-size: 1.3rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
 
+    /* Error banner shown at the top for a few seconds */
+    #banner {
+      display: none;
+      background: #b91c1c;
+      color: #fff;
+      text-align: center;
+      font-weight: 600;
+      padding: 10px 16px;
+    }
+
     /* Block tabs */
     .tabs {
       display: flex;
@@ -105,9 +115,11 @@
   </style>
 </head>
 <body>
+  <div id="banner"></div>
+
   <header>
     <h1>Laundry Status</h1>
-    <p>Demo: changes only on this phone</p>
+    <p>Live status · Tualang</p>
   </header>
 
   <!-- One tab per college block. A/B/C = Tualang 1/2/3. -->
@@ -117,43 +129,58 @@
     <button data-block="C">Tualang 3</button>
   </nav>
 
-  <main id="machines"></main>
+  <main id="machines">Loading...</main>
 
   <footer>Washer 30 min · Dryer 45 min</footer>
 
-  <script>
-    // FAKE DATA for step 1. Later this comes from the database.
-    // endsAt = the moment the cycle finishes (milliseconds). We store this,
-    // not a countdown, so every phone shows the same time left.
-    const now = Date.now();
-    const min = 60 * 1000;
+  <script type="module">
+    // Firebase loaded from the official CDN — no npm, no build step.
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getDatabase, ref, onValue, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const blocks = {
-      A: [
-        { name: "Washer 1", state: "busy",   endsAt: now + 18 * min, by: "Ali" },
-        { name: "Washer 2", state: "free" },
-        { name: "Washer 3", state: "done",   endsAt: now - 4 * min,  by: "Hakim" },
-        { name: "Dryer 1",  state: "broken" }
-      ],
-      B: [
-        { name: "Washer 1", state: "free" },
-        { name: "Washer 2", state: "free" },
-        { name: "Washer 3", state: "busy",   endsAt: now + 7 * min,  by: "Danish" },
-        { name: "Dryer 1",  state: "busy",   endsAt: now + 40 * min, by: "Irfan" }
-      ],
-      C: [
-        { name: "Washer 1", state: "busy",   endsAt: now + 25 * min, by: "Amir" },
-        { name: "Washer 2", state: "busy",   endsAt: now + 12 * min, by: "Zul" },
-        { name: "Washer 3", state: "busy",   endsAt: now + 1 * min,  by: "Faiz" },
-        { name: "Dryer 1",  state: "free" }
-      ]
+    // Firebase project config (public, safe to embed).
+    const firebaseConfig = {
+      apiKey: "AIzaSyAGCQ1JwkaVRxclgFrOB7FMBP2O6TLbmMA",
+      authDomain: "laundry-hackaton-1.firebaseapp.com",
+      databaseURL: "https://laundry-hackaton-1-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "laundry-hackaton-1",
+      storageBucket: "laundry-hackaton-1.firebasestorage.app",
+      messagingSenderId: "164417736041",
+      appId: "1:164417736041:web:8993221d103019db42c1f8"
     };
 
-    let currentBlock = "A";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
 
-    // Cycle length: 30 min for washers, 45 min for dryers.
-    function cycleMs(machine) {
-      return machine.name.indexOf("Dryer") === 0 ? 45 * min : 30 * min;
+    // Machine names are fixed in code: 0-2 = washers, 3 = dryer.
+    const MACHINE_NAMES = ["Washer 1", "Washer 2", "Washer 3", "Dryer 1"];
+    const min = 60 * 1000;
+
+    let currentBlock = "A";
+    let blocksData = null;   // latest snapshot of /blocks (null = still loading)
+    let clockOffset = 0;     // serverTimeOffset: server clock minus our clock
+
+    // The "true" time, as the server sees it. All comparisons with endsAt
+    // use this so every phone agrees.
+    function serverNow() {
+      return Date.now() + clockOffset;
+    }
+
+    // Learn how far our clock is off from Firebase's server clock.
+    onValue(ref(db, ".info/serverTimeOffset"), function (snap) {
+      clockOffset = snap.val() || 0;
+    });
+
+    // Show a red message at the top for 4 seconds.
+    let bannerTimer = null;
+    function showBanner(message) {
+      const el = document.getElementById("banner");
+      el.textContent = message;
+      el.style.display = "block";
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(function () { el.style.display = "none"; }, 4000);
     }
 
     // localStorage can throw (private mode, blocked cookies), so we wrap it.
@@ -197,10 +224,22 @@
       return m + ":" + String(s % 60).padStart(2, "0");
     }
 
+    // Build one machine object from the database. A missing node
+    // simply means the machine is free.
+    function machineAt(block, i) {
+      const saved = blocksData && blocksData[block] && blocksData[block][i];
+      return {
+        name: MACHINE_NAMES[i],
+        state: saved ? saved.state : "free",
+        endsAt: saved ? saved.endsAt : 0,
+        by: saved ? saved.by : null
+      };
+    }
+
     // The state the card should show. A busy machine whose time has
     // passed is treated as "done" without changing the stored data.
     function displayState(m) {
-      if (m.state === "busy" && m.endsAt <= Date.now()) return "done";
+      if (m.state === "busy" && m.endsAt <= serverNow()) return "done";
       return m.state;
     }
 
@@ -216,7 +255,7 @@
         buttons += '<button class="btn-start" data-index="' + i + '" data-action="start">Start</button>';
       } else if (state === "busy") {
         badge = "In use";
-        info = '<span class="timer">' + formatTime(m.endsAt - Date.now()) + '</span> left · ' + escapeHTML(m.by);
+        info = '<span class="timer">' + formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
       } else if (state === "done") {
         badge = "Finished";
         info = "Waiting for " + escapeHTML(m.by) + " to collect";
@@ -237,39 +276,52 @@
     }
 
     function render() {
+      if (!blocksData) return;   // still waiting for the first snapshot
       document.getElementById("machines").innerHTML =
-        blocks[currentBlock].map(cardHTML).join("");
+        MACHINE_NAMES.map(function (_, i) { return cardHTML(machineAt(currentBlock, i), i); }).join("");
     }
 
-    // ---- Button actions (change the data, then re-render) ----
+    // ---- Writing to the database ----
 
-    function startMachine(m) {
+    // Save one whole machine + the rate-limit stamp in ONE multi-path update.
+    // 'machine' replaces the old node (not merged). Free/broken machines
+    // omit endsAt and by.
+    function writeMachine(block, i, machine) {
+      const changes = {};
+      changes["blocks/" + block + "/" + i] = machine;
+      changes["actions/" + auth.currentUser.uid] = serverTimestamp();
+      update(ref(db), changes).catch(function () {
+        // The rules allow one write per device per 10 seconds.
+        showBanner("Too fast - wait 10 seconds and try again");
+      });
+    }
+
+    // Cycle length: 30 min for washers, 45 min for dryers.
+    function cycleMs(i) {
+      return i === 3 ? 45 * min : 30 * min;
+    }
+
+    function startMachine(block, i) {
       const name = getName();
       if (!name) return;                          // cancelled or empty
-      m.state = "busy";
-      m.endsAt = Date.now() + cycleMs(m);
-      m.by = name;
+      writeMachine(block, i, {
+        state: "busy",
+        endsAt: serverNow() + cycleMs(i),
+        by: name,
+        uid: auth.currentUser.uid,
+        updatedAt: serverTimestamp()
+      });
     }
 
-    function collectMachine(m) {
-      m.state = "free";
-      delete m.endsAt;
-      delete m.by;
+    function setSimple(block, i, state) {
+      writeMachine(block, i, {
+        state: state,
+        uid: auth.currentUser.uid,
+        updatedAt: serverTimestamp()
+      });
     }
 
-    function reportBroken(m) {
-      if (!confirm("Mark " + m.name + " as broken?")) return;
-      m.state = "broken";
-      delete m.endsAt;
-      delete m.by;
-    }
-
-    function fixMachine(m) {
-      if (!confirm(m.name + " is fixed and free again?")) return;
-      m.state = "free";
-      delete m.endsAt;
-      delete m.by;
-    }
+    // ---- Button actions ----
 
     // One click listener on the whole list. Each button carries
     // data-action (what to do) and data-index (which machine).
@@ -277,13 +329,19 @@
       const btn = event.target.closest("button[data-action]");
       if (!btn) return;                           // click wasn't on an action button
 
-      const m = blocks[currentBlock][Number(btn.dataset.index)];
+      if (!auth.currentUser || !blocksData) return;   // not ready yet
+      const i = Number(btn.dataset.index);
+      const m = machineAt(currentBlock, i);
       if (!m) return;                             // stale index, just ignore
 
-      if (btn.dataset.action === "start") startMachine(m);
-      else if (btn.dataset.action === "done") collectMachine(m);
-      else if (btn.dataset.action === "report") reportBroken(m);
-      else if (btn.dataset.action === "fixed") fixMachine(m);
+      if (btn.dataset.action === "start") startMachine(currentBlock, i);
+      else if (btn.dataset.action === "done") setSimple(currentBlock, i, "free");
+      else if (btn.dataset.action === "report") {
+        if (confirm("Mark " + m.name + " as broken?")) setSimple(currentBlock, i, "broken");
+      }
+      else if (btn.dataset.action === "fixed") {
+        if (confirm(m.name + " is fixed and free again?")) setSimple(currentBlock, i, "free");
+      }
 
       render();
     });
@@ -298,7 +356,27 @@
       });
     });
 
-    render();
+    // ---- Sign in, then listen live ----
+
+    // Sign in silently. Every phone gets its own anonymous uid.
+    signInAnonymously(auth).catch(function () {
+      showBanner("Can't connect. Check internet.");
+    });
+
+    // Only after we have a user do we subscribe to the machine data.
+    let listening = false;                        // subscribe only once
+    onAuthStateChanged(auth, function (user) {
+      if (!user || listening) return;
+      listening = true;
+      onValue(ref(db, "blocks"), function (snap) {
+        blocksData = snap.val() || {};            // keep the latest data
+        render();
+      }, function () {
+        // Read refused (rules not published, or auth problem).
+        document.getElementById("machines").textContent = "Can't load machines. Try again later.";
+      });
+    });
+
     setInterval(render, 1000); // refresh timers every second
   </script>
 </body>
