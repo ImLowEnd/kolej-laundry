@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laundry Status</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1d2433;
+      --muted: #6b7385;
+      --free: #1f9d55;
+      --busy: #d97706;
+      --done: #2563eb;
+      --broken: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--text);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
+
+    /* Block tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 0;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .tabs button {
+      flex: 1;
+      padding: 10px;
+      border: 2px solid var(--text);
+      background: #fff;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tabs button.active { background: var(--text); color: #fff; }
+
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      border-left: 8px solid var(--free);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .card.busy   { border-left-color: var(--busy); }
+    .card.done   { border-left-color: var(--done); }
+    .card.broken { border-left-color: var(--broken); opacity: 0.75; }
+
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .name { font-size: 1.15rem; font-weight: 700; }
+    .badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--free);
+    }
+    .busy .badge   { background: var(--busy); }
+    .done .badge   { background: var(--done); }
+    .broken .badge { background: var(--broken); }
+
+    .info { margin: 8px 0 12px; color: var(--muted); font-size: 0.95rem; }
+    .timer { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions button {
+      flex: 1;
+      min-height: 44px;           /* big enough for thumbs */
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-start  { background: var(--free); color: #fff; }
+    .btn-done   { background: var(--done); color: #fff; }
+    .btn-report { background: #fee2e2; color: #b91c1c; flex: 0 0 auto !important; padding: 0 14px; }
+
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Laundry Status</h1>
+    <p>Demo data only. Buttons not working yet.</p>
+  </header>
+
+  <!-- One tab per college block. Names are placeholders. -->
+  <nav class="tabs">
+    <button class="active" data-block="A">Block A</button>
+    <button data-block="B">Block B</button>
+    <button data-block="C">Block C</button>
+  </nav>
+
+  <main id="machines"></main>
+
+  <footer>Washer 30 min · Dryer 45 min</footer>
+
+  <script>
+    // FAKE DATA for step 1. Later this comes from the database.
+    // endsAt = the moment the cycle finishes (milliseconds). We store this,
+    // not a countdown, so every phone shows the same time left.
+    const now = Date.now();
+    const min = 60 * 1000;
+
+    const blocks = {
+      A: [
+        { name: "Washer 1", state: "busy",   endsAt: now + 18 * min, by: "Ali" },
+        { name: "Washer 2", state: "free" },
+        { name: "Washer 3", state: "done",   endsAt: now - 4 * min,  by: "Hakim" },
+        { name: "Dryer 1",  state: "broken" }
+      ],
+      B: [
+        { name: "Washer 1", state: "free" },
+        { name: "Washer 2", state: "free" },
+        { name: "Washer 3", state: "busy",   endsAt: now + 7 * min,  by: "Danish" },
+        { name: "Dryer 1",  state: "busy",   endsAt: now + 40 * min, by: "Irfan" }
+      ],
+      C: [
+        { name: "Washer 1", state: "busy",   endsAt: now + 25 * min, by: "Amir" },
+        { name: "Washer 2", state: "busy",   endsAt: now + 12 * min, by: "Zul" },
+        { name: "Washer 3", state: "busy",   endsAt: now + 1 * min,  by: "Faiz" },
+        { name: "Dryer 1",  state: "free" }
+      ]
+    };
+
+    let currentBlock = "A";
+
+    // Turn milliseconds into "mm:ss"
+    function formatTime(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(s / 60);
+      return m + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    // Build the HTML for one machine card
+    function cardHTML(m) {
+      let state = m.state;
+      // A busy machine whose time has passed becomes "done" automatically
+      if (state === "busy" && m.endsAt <= Date.now()) state = "done";
+
+      let badge, info, buttons;
+      if (state === "free") {
+        badge = "Free";
+        info = "Ready to use";
+        buttons = '<button class="btn-start">Start</button>';
+      } else if (state === "busy") {
+        badge = "In use";
+        info = '<span class="timer">' + formatTime(m.endsAt - Date.now()) + '</span> left · ' + m.by;
+        buttons = '';
+      } else if (state === "done") {
+        badge = "Finished";
+        info = "Waiting for " + m.by + " to collect";
+        buttons = '<button class="btn-done">Done, collected</button>';
+      } else {
+        badge = "Broken";
+        info = "Reported out of order";
+        buttons = '';
+      }
+      if (state !== "broken") buttons += '<button class="btn-report">Report broken</button>';
+
+      return '<div class="card ' + state + '">' +
+               '<div class="top"><span class="name">' + m.name + '</span>' +
+               '<span class="badge">' + badge + '</span></div>' +
+               '<div class="info">' + info + '</div>' +
+               '<div class="actions">' + buttons + '</div>' +
+             '</div>';
+    }
+
+    function render() {
+      document.getElementById("machines").innerHTML =
+        blocks[currentBlock].map(cardHTML).join("");
+    }
+
+    // Tab clicks switch block
+    document.querySelectorAll(".tabs button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelector(".tabs .active").classList.remove("active");
+        btn.classList.add("active");
+        currentBlock = btn.dataset.block;
+        render();
+      });
+    });
+
+    render();
+    setInterval(render, 1000); // refresh timers every second
+  </script>
+</body>
+</html>
