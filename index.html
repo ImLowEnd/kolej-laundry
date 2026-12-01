@@ -99,6 +99,7 @@
     .btn-start  { background: var(--free); color: #fff; }
     .btn-done   { background: var(--done); color: #fff; }
     .btn-report { background: #fee2e2; color: #b91c1c; flex: 0 0 auto !important; padding: 0 14px; }
+    .btn-fixed  { background: #dcfce7; color: #15803d; }
 
     footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
   </style>
@@ -106,14 +107,14 @@
 <body>
   <header>
     <h1>Laundry Status</h1>
-    <p>Demo data only. Buttons not working yet.</p>
+    <p>Demo: changes only on this phone</p>
   </header>
 
-  <!-- One tab per college block. Names are placeholders. -->
+  <!-- One tab per college block. A/B/C = Tualang 1/2/3. -->
   <nav class="tabs">
-    <button class="active" data-block="A">Block A</button>
-    <button data-block="B">Block B</button>
-    <button data-block="C">Block C</button>
+    <button class="active" data-block="A">Tualang 1</button>
+    <button data-block="B">Tualang 2</button>
+    <button data-block="C">Tualang 3</button>
   </nav>
 
   <main id="machines"></main>
@@ -150,6 +151,45 @@
 
     let currentBlock = "A";
 
+    // Cycle length: 30 min for washers, 45 min for dryers.
+    function cycleMs(machine) {
+      return machine.name.indexOf("Dryer") === 0 ? 45 * min : 30 * min;
+    }
+
+    // localStorage can throw (private mode, blocked cookies), so we wrap it.
+    function readStoredName() {
+      try { return localStorage.getItem("laundryName"); }
+      catch (e) { return null; }
+    }
+    function storeName(name) {
+      try { localStorage.setItem("laundryName", name); }
+      catch (e) { /* saving failed — we'll just ask again next time */ }
+    }
+
+    // Ask for the user's name once, then remember it.
+    // Returns the name, or null if the user cancelled or left it empty.
+    function getName() {
+      let name = readStoredName();
+      if (name) return name;
+      let input = prompt("Your first name or nickname?");
+      if (input === null) return null;           // user pressed Cancel
+      name = input.trim().slice(0, 20);          // clean up + max 20 chars
+      if (!name) return null;                    // empty input
+      storeName(name);
+      return name;
+    }
+
+    // Turn characters like < > & " into harmless text, so a name like
+    // "<b>Bob</b>" can't break or inject into the page's HTML.
+    function escapeHTML(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     // Turn milliseconds into "mm:ss"
     function formatTime(ms) {
       const s = Math.max(0, Math.floor(ms / 1000));
@@ -157,31 +197,36 @@
       return m + ":" + String(s % 60).padStart(2, "0");
     }
 
-    // Build the HTML for one machine card
-    function cardHTML(m) {
-      let state = m.state;
-      // A busy machine whose time has passed becomes "done" automatically
-      if (state === "busy" && m.endsAt <= Date.now()) state = "done";
+    // The state the card should show. A busy machine whose time has
+    // passed is treated as "done" without changing the stored data.
+    function displayState(m) {
+      if (m.state === "busy" && m.endsAt <= Date.now()) return "done";
+      return m.state;
+    }
 
-      let badge, info, buttons;
+    // Build the HTML for one machine card. i is the machine's position
+    // in its block, used by the buttons to find the machine again.
+    function cardHTML(m, i) {
+      const state = displayState(m);
+
+      let badge, info, buttons = "";
       if (state === "free") {
         badge = "Free";
         info = "Ready to use";
-        buttons = '<button class="btn-start">Start</button>';
+        buttons += '<button class="btn-start" data-index="' + i + '" data-action="start">Start</button>';
       } else if (state === "busy") {
         badge = "In use";
-        info = '<span class="timer">' + formatTime(m.endsAt - Date.now()) + '</span> left · ' + m.by;
-        buttons = '';
+        info = '<span class="timer">' + formatTime(m.endsAt - Date.now()) + '</span> left · ' + escapeHTML(m.by);
       } else if (state === "done") {
         badge = "Finished";
-        info = "Waiting for " + m.by + " to collect";
-        buttons = '<button class="btn-done">Done, collected</button>';
+        info = "Waiting for " + escapeHTML(m.by) + " to collect";
+        buttons += '<button class="btn-done" data-index="' + i + '" data-action="done">Done, collected</button>';
       } else {
         badge = "Broken";
         info = "Reported out of order";
-        buttons = '';
+        buttons += '<button class="btn-fixed" data-index="' + i + '" data-action="fixed">Fixed</button>';
       }
-      if (state !== "broken") buttons += '<button class="btn-report">Report broken</button>';
+      if (state !== "broken") buttons += '<button class="btn-report" data-index="' + i + '" data-action="report">Report broken</button>';
 
       return '<div class="card ' + state + '">' +
                '<div class="top"><span class="name">' + m.name + '</span>' +
@@ -195,6 +240,53 @@
       document.getElementById("machines").innerHTML =
         blocks[currentBlock].map(cardHTML).join("");
     }
+
+    // ---- Button actions (change the data, then re-render) ----
+
+    function startMachine(m) {
+      const name = getName();
+      if (!name) return;                          // cancelled or empty
+      m.state = "busy";
+      m.endsAt = Date.now() + cycleMs(m);
+      m.by = name;
+    }
+
+    function collectMachine(m) {
+      m.state = "free";
+      delete m.endsAt;
+      delete m.by;
+    }
+
+    function reportBroken(m) {
+      if (!confirm("Mark " + m.name + " as broken?")) return;
+      m.state = "broken";
+      delete m.endsAt;
+      delete m.by;
+    }
+
+    function fixMachine(m) {
+      if (!confirm(m.name + " is fixed and free again?")) return;
+      m.state = "free";
+      delete m.endsAt;
+      delete m.by;
+    }
+
+    // One click listener on the whole list. Each button carries
+    // data-action (what to do) and data-index (which machine).
+    document.getElementById("machines").addEventListener("click", function (event) {
+      const btn = event.target.closest("button[data-action]");
+      if (!btn) return;                           // click wasn't on an action button
+
+      const m = blocks[currentBlock][Number(btn.dataset.index)];
+      if (!m) return;                             // stale index, just ignore
+
+      if (btn.dataset.action === "start") startMachine(m);
+      else if (btn.dataset.action === "done") collectMachine(m);
+      else if (btn.dataset.action === "report") reportBroken(m);
+      else if (btn.dataset.action === "fixed") fixMachine(m);
+
+      render();
+    });
 
     // Tab clicks switch block
     document.querySelectorAll(".tabs button").forEach(function (btn) {
