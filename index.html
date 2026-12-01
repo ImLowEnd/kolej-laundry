@@ -3,17 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Laundry Status</title>
+  <script>
+    // Apply the saved theme BEFORE the page paints, so there is no
+    // white flash when reopening in dark mode.
+    try {
+      var savedTheme = localStorage.getItem("laundryTheme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (e) { /* storage blocked — fall back to the system setting */ }
+  </script>
   <style>
+    /* Light theme (default). Every colour in the page lives here
+       as a variable, so dark mode can just swap them all at once. */
     :root {
       --bg: #f4f6fb;
       --card: #ffffff;
       --text: #1d2433;
       --muted: #6b7385;
+      --header-bg: #1d2433;
+      --header-text: #ffffff;
+      --banner-bg: #b91c1c;
+      --banner-text: #ffffff;
+      --tab-bg: #ffffff;
+      --tab-text: #1d2433;
+      --tab-border: #1d2433;
+      --tab-active-bg: #1d2433;
+      --tab-active-text: #ffffff;
+      --shadow: rgba(0, 0, 0, 0.08);
       --free: #1f9d55;
       --busy: #d97706;
       --done: #2563eb;
       --broken: #9ca3af;
+      --badge-text: #ffffff;
+      --btn-text: #ffffff;
+      --btn-report-bg: #fee2e2;
+      --btn-report-text: #b91c1c;
+      --btn-fixed-bg: #dcfce7;
+      --btn-fixed-text: #15803d;
+    }
+
+    /* Dark theme: follows the phone's setting automatically,
+       unless the user has picked a theme with the toggle button. */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f141c;
+        --card: #1a212d;
+        --text: #e6e9ef;
+        --muted: #9aa3b2;
+        --header-bg: #232c3d;           /* lighter than bg so it stands out */
+        --header-text: #e6e9ef;
+        --banner-bg: #7f1d1d;
+        --banner-text: #fecaca;
+        --tab-bg: #1a212d;
+        --tab-text: #e6e9ef;
+        --tab-border: #9aa3b2;
+        --tab-active-bg: #e6e9ef;
+        --tab-active-text: #0f141c;
+        --shadow: rgba(0, 0, 0, 0.45);
+        --free: #34d399;
+        --busy: #fbbf24;
+        --done: #60a5fa;
+        --broken: #9ca3af;
+        --badge-text: #0f141c;
+        --btn-text: #0f141c;
+        --btn-report-bg: #7f1d1d;
+        --btn-report-text: #fecaca;
+        --btn-fixed-bg: #14532d;
+        --btn-fixed-text: #86efac;
+      }
+    }
+    /* Dark theme forced by the toggle button. */
+    :root[data-theme="dark"] {
+      --bg: #0f141c;
+      --card: #1a212d;
+      --text: #e6e9ef;
+      --muted: #9aa3b2;
+      --header-bg: #232c3d;
+      --header-text: #e6e9ef;
+      --banner-bg: #7f1d1d;
+      --banner-text: #fecaca;
+      --tab-bg: #1a212d;
+      --tab-text: #e6e9ef;
+      --tab-border: #9aa3b2;
+      --tab-active-bg: #e6e9ef;
+      --tab-active-text: #0f141c;
+      --shadow: rgba(0, 0, 0, 0.45);
+      --free: #34d399;
+      --busy: #fbbf24;
+      --done: #60a5fa;
+      --broken: #9ca3b2;
+      --badge-text: #0f141c;
+      --btn-text: #0f141c;
+      --btn-report-bg: #7f1d1d;
+      --btn-report-text: #fecaca;
+      --btn-fixed-bg: #14532d;
+      --btn-fixed-text: #86efac;
     }
     * { box-sizing: border-box; }
     body {
@@ -23,19 +110,36 @@
       color: var(--text);
     }
     header {
-      background: var(--text);
-      color: #fff;
+      position: relative;          /* so the toggle button can sit inside it */
+      background: var(--header-bg);
+      color: var(--header-text);
       padding: 16px;
       text-align: center;
     }
     header h1 { margin: 0; font-size: 1.3rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
 
+    /* Dark mode toggle button, pinned to the header's top-right corner. */
+    #theme-toggle {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 44px;
+      height: 44px;                /* big enough for thumbs */
+      font-size: 1.3rem;
+      line-height: 1;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--header-text);
+      cursor: pointer;
+    }
+
     /* Error banner shown at the top for a few seconds */
     #banner {
       display: none;
-      background: #b91c1c;
-      color: #fff;
+      background: var(--banner-bg);
+      color: var(--banner-text);
       text-align: center;
       font-weight: 600;
       padding: 10px 16px;
@@ -52,14 +156,15 @@
     .tabs button {
       flex: 1;
       padding: 10px;
-      border: 2px solid var(--text);
-      background: #fff;
+      border: 2px solid var(--tab-border);
+      background: var(--tab-bg);
+      color: var(--tab-text);
       border-radius: 10px;
       font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .tabs button.active { background: var(--text); color: #fff; }
+    .tabs button.active { background: var(--tab-active-bg); color: var(--tab-active-text); }
 
     main {
       max-width: 600px;
@@ -73,7 +178,7 @@
       border-radius: 14px;
       padding: 16px;
       border-left: 8px solid var(--free);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 4px var(--shadow);
     }
     .card.busy   { border-left-color: var(--busy); }
     .card.done   { border-left-color: var(--done); }
@@ -86,7 +191,7 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      color: #fff;
+      color: var(--badge-text);
       background: var(--free);
     }
     .busy .badge   { background: var(--busy); }
@@ -106,10 +211,10 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .btn-start  { background: var(--free); color: #fff; }
-    .btn-done   { background: var(--done); color: #fff; }
-    .btn-report { background: #fee2e2; color: #b91c1c; flex: 0 0 auto !important; padding: 0 14px; }
-    .btn-fixed  { background: #dcfce7; color: #15803d; }
+    .btn-start  { background: var(--free); color: var(--btn-text); }
+    .btn-done   { background: var(--done); color: var(--btn-text); }
+    .btn-report { background: var(--btn-report-bg); color: var(--btn-report-text); flex: 0 0 auto !important; padding: 0 14px; }
+    .btn-fixed  { background: var(--btn-fixed-bg); color: var(--btn-fixed-text); }
 
     footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
   </style>
@@ -118,6 +223,8 @@
   <div id="banner"></div>
 
   <header>
+    <!-- Moon in light mode, sun in dark mode. -->
+    <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
     <h1>Laundry Status</h1>
     <p>Live status · Tualang</p>
   </header>
@@ -378,6 +485,36 @@
     });
 
     setInterval(render, 1000); // refresh timers every second
+  </script>
+  <script>
+    // ---- Dark mode toggle (separate from the Firebase code above) ----
+
+    const themeToggle = document.getElementById("theme-toggle");
+
+    // The theme we are showing right now: the saved one, or the
+    // phone's setting if the user hasn't picked yet.
+    function currentTheme() {
+      const saved = document.documentElement.dataset.theme;
+      if (saved === "dark" || saved === "light") return saved;
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    // Show moon in light mode (click for dark) and sun in dark mode.
+    function updateToggleIcon() {
+      themeToggle.textContent = currentTheme() === "dark" ? "☀️" : "🌙";
+    }
+
+    // Clicking flips light <-> dark, remembers the choice, and
+    // refreshes the icon. localStorage can throw, so we wrap it.
+    themeToggle.addEventListener("click", function () {
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("laundryTheme", next); }
+      catch (e) { /* saving failed — choice lasts only this visit */ }
+      updateToggleIcon();
+    });
+
+    updateToggleIcon();
   </script>
 </body>
 </html>
