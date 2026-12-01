@@ -215,6 +215,57 @@
     .btn-done   { background: var(--done); color: var(--btn-text); }
     .btn-report { background: var(--btn-report-bg); color: var(--btn-report-text); flex: 0 0 auto !important; padding: 0 14px; }
     .btn-fixed  { background: var(--btn-fixed-bg); color: var(--btn-fixed-text); }
+    /* glow around my Start button when the machine is held for me */
+    .btn-start.mine { box-shadow: 0 0 0 3px var(--free), 0 0 14px var(--free); }
+    /* grey text that replaces Start on machines held for someone else */
+    .reserved {
+      flex: 1;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* Waiting-line panels shown above the machine cards */
+    .queue-panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 1px 4px var(--shadow);
+      border-left: 8px solid var(--busy);
+      display: grid;
+      gap: 10px;
+    }
+    /* turns green while a machine is being held for me */
+    .queue-panel.assigned { border-left-color: var(--free); }
+    .queue-claim {
+      background: var(--free);
+      color: var(--badge-text);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .queue-text  { font-size: 0.95rem; font-weight: 600; }
+    .queue-muted { font-size: 0.85rem; color: var(--muted); }
+    .queue-actions { display: flex; gap: 8px; }
+    .queue-panel button {
+      flex: 1;
+      min-height: 44px;           /* big enough for thumbs */
+      border: 2px solid var(--tab-border);
+      background: var(--tab-bg);
+      color: var(--tab-text);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
   </style>
@@ -265,8 +316,11 @@
     const MACHINE_NAMES = ["Washer 1", "Washer 2", "Washer 3", "Dryer 1"];
     const min = 60 * 1000;
 
+    const CLAIM_MS = 5 * 60 * 1000; // how long a free machine is held for you
+
     let currentBlock = "A";
     let blocksData = null;   // latest snapshot of /blocks (null = still loading)
+    let queuesData = null;   // latest snapshot of /queues (null = still loading)
     let clockOffset = 0;     // serverTimeOffset: server clock minus our clock
 
     // The "true" time, as the server sees it. All comparisons with endsAt
@@ -350,16 +404,95 @@
       return m.state;
     }
 
+    // ---- Waiting-line "whose turn is it" logic ----
+    // Pure function: looks at the data we already have and says who
+    // is using which free machine, who is waiting, and whose turn
+    // expired. Called on every render, never writes anything.
+    // Returns { assignments: Map machineIndex -> { by, deadline, mine, uid },
+    //           waiting: [{ uid, position }], expired: Set(uid) }.
+    function computeTurns(block, type) {
+      const indexes = type === "washer" ? [0, 1, 2] : [3];
+
+      // Free machines of this type, oldest-free first.
+      // freeSince is the machine's stored updatedAt (0 if missing).
+      const freeMachines = indexes
+        .map(function (i) {
+          const saved = blocksData && blocksData[block] && blocksData[block][i];
+          return { index: i, freeSince: saved ? (saved.updatedAt || 0) : 0 };
+        })
+        .filter(function (m) { return displayState(machineAt(block, m.index)) === "free"; })
+        .sort(function (a, b) { return a.freeSince - b.freeSince; });
+
+      // Queue entries, earliest joined first.
+      const raw = (queuesData && queuesData[block] && queuesData[block][type]) || {};
+      // Entries older than 3 hours are ignored: that person has
+      // probably gone, and shouldn't keep holding machines.
+      const STALE_MS = 3 * 60 * min;
+      const queue = Object.keys(raw).map(function (uid) {
+        return { uid: uid, name: raw[uid].name, joinedAt: raw[uid].joinedAt || 0 };
+      }).filter(function (e) { return serverNow() - e.joinedAt < STALE_MS; })
+        .sort(function (a, b) { return a.joinedAt - b.joinedAt; });
+
+      const me = auth.currentUser ? auth.currentUser.uid : null;
+      const now = serverNow();
+      const result = { assignments: {}, waiting: [], expired: {} };
+      let qi = 0;
+
+      // Walk each free machine through the line. A person whose claim
+      // window has fully passed is skipped (expired) and the machine
+      // is offered to the next person, starting after their window.
+      for (const m of freeMachines) {
+        let t = m.freeSince;
+        while (qi < queue.length) {
+          const e = queue[qi];
+          const start = Math.max(t, e.joinedAt);
+          if (now > start + CLAIM_MS) {
+            // their 5 minutes are up — skip them on this machine
+            if (e.uid === me) result.expired[me] = true;
+            t = start + CLAIM_MS;
+            qi++;
+            continue;
+          }
+          // their turn: the machine is held until start + CLAIM_MS
+          result.assignments[m.index] = {
+            uid: e.uid, by: e.name,
+            deadline: start + CLAIM_MS,
+            mine: e.uid === me
+          };
+          qi++;
+          break;   // next free machine gets the next person
+        }
+      }
+
+      // Everyone left in line is still waiting. Number them 1, 2, ...
+      for (; qi < queue.length; qi++) {
+        result.waiting.push({ uid: queue[qi].uid, position: result.waiting.length + 1 });
+      }
+      return result;
+    }
+
     // Build the HTML for one machine card. i is the machine's position
     // in its block, used by the buttons to find the machine again.
-    function cardHTML(m, i) {
+    // 'hold' (from the queue logic) says a free machine is being kept
+    // for someone: { by, deadline, mine }.
+    function cardHTML(m, i, hold) {
       const state = displayState(m);
 
       let badge, info, buttons = "";
       if (state === "free") {
         badge = "Free";
         info = "Ready to use";
-        buttons += '<button class="btn-start" data-index="' + i + '" data-action="start">Start</button>';
+        if (!hold) {
+          // normal free machine, anyone may start it
+          buttons += '<button class="btn-start" data-index="' + i + '" data-action="start">Start</button>';
+        } else if (hold.mine) {
+          // it's my turn — highlight my Start button
+          buttons += '<button class="btn-start mine" data-index="' + i + '" data-action="start">Start</button>';
+        } else {
+          // held for someone else — no Start button, just a note
+          buttons += '<span class="reserved">Reserved for ' + escapeHTML(hold.by) +
+                     ' · ' + formatTime(hold.deadline - serverNow()) + '</span>';
+        }
       } else if (state === "busy") {
         badge = "In use";
         info = '<span class="timer">' + formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
@@ -382,21 +515,124 @@
              '</div>';
     }
 
+    // Build one waiting-line panel for a machine type ("washer"/"dryer").
+    // 'turns' is what computeTurns() just said about that type.
+    function queuePanelHTML(type, turns) {
+      const uid = auth.currentUser ? auth.currentUser.uid : null;
+      const label = type === "washer" ? "washer" : "dryer";
+
+      // total people still in line: the waiting ones + the one(s)
+      // currently holding a claim on a machine
+      const waitingCount = turns.waiting.length + Object.keys(turns.assignments).length;
+
+      let mineAssignedIndex = null;
+      for (const i in turns.assignments) {
+        if (turns.assignments[i].uid === uid) mineAssignedIndex = Number(i);
+      }
+      const myWaiting = turns.waiting.find(function (w) { return w.uid === uid; });
+      const myExpired = turns.expired[uid] === true;
+
+      // Machines that are free BUT held for someone else are not usable
+      // by me, so they don't count when deciding to offer "notify me".
+      const freeForMe = countFree(type) - Object.keys(turns.assignments).length;
+      const concernsMe = mineAssignedIndex !== null || myWaiting || myExpired;
+
+      // Show the panel when it concerns me, when nothing is usable, or
+      // when people are waiting. Otherwise hide it (all normal cards).
+      if (!concernsMe && freeForMe > 0 && waitingCount === 0) return "";
+
+      let html = '<div class="queue-panel' + (mineAssignedIndex !== null ? " assigned" : "") + '">';
+
+      if (mineAssignedIndex !== null) {
+        // a machine is being held for me right now
+        const a = turns.assignments[mineAssignedIndex];
+        html += '<div class="queue-claim">' + MACHINE_NAMES[mineAssignedIndex] +
+                ' is free - claim it within ' +
+                formatTime(a.deadline - serverNow()) + '</div>';
+      } else if (myExpired) {
+        html += '<div class="queue-text">Your turn expired</div>';
+      } else if (myWaiting) {
+        html += '<div class="queue-text">You\'re #' + myWaiting.position +
+                ' in line for a ' + label + '</div>';
+      } else if (freeForMe === 0) {
+        // nothing I could use and I'm not in line yet — offer to join
+        html += '<button data-action="join" data-type="' + type + '">Notify me when a ' +
+                label + ' is free</button>';
+      }
+
+      // "Leave line" whenever I have an entry in the database
+      if (concernsMe) {
+        html += '<div class="queue-actions">' +
+                  '<button data-action="leave" data-type="' + type + '">Leave line</button>' +
+                '</div>';
+      }
+      if (waitingCount > 0) {
+        html += '<div class="queue-muted">' + waitingCount +
+                (type === "washer" ? ' waiting for washers' : ' waiting for dryers') + '</div>';
+      }
+      return html + "</div>";
+    }
+
+    // How many machines of this type are currently free (by displayState).
+    function countFree(type) {
+      const indexes = type === "washer" ? [0, 1, 2] : [3];
+      return indexes.filter(function (i) {
+        return displayState(machineAt(currentBlock, i)) === "free";
+      }).length;
+    }
+
     function render() {
       if (!blocksData) return;   // still waiting for the first snapshot
+
+      // Work out the queue situation for both types in this block.
+      const washerTurns = computeTurns(currentBlock, "washer");
+      const dryerTurns = computeTurns(currentBlock, "dryer");
+
+      // Delete my own expired entry once, so I can join again.
+      removeExpiredEntry("washer", washerTurns);
+      removeExpiredEntry("dryer", dryerTurns);
+
       document.getElementById("machines").innerHTML =
-        MACHINE_NAMES.map(function (_, i) { return cardHTML(machineAt(currentBlock, i), i); }).join("");
+        queuePanelHTML("washer", washerTurns) +
+        queuePanelHTML("dryer", dryerTurns) +
+        MACHINE_NAMES.map(function (_, i) {
+          const hold = (i === 3 ? dryerTurns : washerTurns).assignments[i];
+          return cardHTML(machineAt(currentBlock, i), i, hold);
+        }).join("");
+    }
+
+    // If my entry's turn has fully expired, quietly remove it from the
+    // database once (a plain delete, no rate-limit stamp needed).
+    // The stamp clears itself when my entry is no longer expired, so a
+    // later join-and-expire can trigger a delete again.
+    let removedExpireStamp = "";
+    function removeExpiredEntry(type, turns) {
+      const uid = auth.currentUser ? auth.currentUser.uid : null;
+      const key = currentBlock + "/" + type;
+      if (!uid || !turns.expired[uid]) {
+        if (removedExpireStamp === key) removedExpireStamp = "";
+        return;
+      }
+      if (removedExpireStamp === key) return;   // already removing it
+      removedExpireStamp = key;
+      const changes = {};
+      changes["queues/" + key + "/" + uid] = null;
+      update(ref(db), changes).catch(function () {
+        removedExpireStamp = "";    // failed — allow a retry on the next render
+      });
     }
 
     // ---- Writing to the database ----
 
     // Save one whole machine + the rate-limit stamp in ONE multi-path update.
     // 'machine' replaces the old node (not merged). Free/broken machines
-    // omit endsAt and by.
-    function writeMachine(block, i, machine) {
+    // omit endsAt and by. 'extra' (optional) adds more paths to the same
+    // update — used to clear my queue entry when I start a machine.
+    function writeMachine(block, i, machine, extra) {
       const changes = {};
       changes["blocks/" + block + "/" + i] = machine;
       changes["actions/" + auth.currentUser.uid] = serverTimestamp();
+      Object.assign(changes, extra || {});
       update(ref(db), changes).catch(function () {
         // The rules allow one write per device per 10 seconds.
         showBanner("Too fast - wait 10 seconds and try again");
@@ -411,13 +647,18 @@
     function startMachine(block, i) {
       const name = getName();
       if (!name) return;                          // cancelled or empty
+      // Starting also drops me from the waiting line for this type,
+      // in the SAME update (so the two can never disagree).
+      const queuePath = "queues/" + block + "/" + (i === 3 ? "dryer" : "washer") + "/" + auth.currentUser.uid;
+      const extra = {};
+      extra[queuePath] = null;
       writeMachine(block, i, {
         state: "busy",
         endsAt: serverNow() + cycleMs(i),
         by: name,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
-      });
+      }, extra);
     }
 
     function setSimple(block, i, state) {
@@ -428,15 +669,47 @@
       });
     }
 
+    // Join a waiting line. The rules demand the actions stamp (rate
+    // limit) in the SAME update, just like a machine write.
+    function joinQueue(type) {
+      const name = getName();
+      if (!name) return;                          // cancelled or empty
+      const uid = auth.currentUser.uid;
+      const changes = {};
+      changes["queues/" + currentBlock + "/" + type + "/" + uid] = {
+        name: name,
+        joinedAt: serverTimestamp()
+      };
+      changes["actions/" + uid] = serverTimestamp();
+      update(ref(db), changes).catch(function () {
+        showBanner("Too fast - wait 10 seconds and try again");
+      });
+    }
+
+    // Leave a waiting line. A delete is always allowed — no stamp needed.
+    function leaveQueue(type) {
+      const changes = {};
+      changes["queues/" + currentBlock + "/" + type + "/" + auth.currentUser.uid] = null;
+      update(ref(db), changes).catch(function () {
+        showBanner("Couldn't leave the line. Try again.");
+      });
+    }
+
     // ---- Button actions ----
 
     // One click listener on the whole list. Each button carries
-    // data-action (what to do) and data-index (which machine).
+    // data-action (what to do) and data-index (which machine), or
+    // data-type (which waiting line to join/leave).
     document.getElementById("machines").addEventListener("click", function (event) {
       const btn = event.target.closest("button[data-action]");
       if (!btn) return;                           // click wasn't on an action button
 
       if (!auth.currentUser || !blocksData) return;   // not ready yet
+
+      // Queue panel buttons (join / leave a waiting line)
+      if (btn.dataset.action === "join") { joinQueue(btn.dataset.type); render(); return; }
+      if (btn.dataset.action === "leave") { leaveQueue(btn.dataset.type); render(); return; }
+
       const i = Number(btn.dataset.index);
       const m = machineAt(currentBlock, i);
       if (!m) return;                             // stale index, just ignore
@@ -481,6 +754,13 @@
       }, function () {
         // Read refused (rules not published, or auth problem).
         document.getElementById("machines").textContent = "Can't load machines. Try again later.";
+      });
+      // Waiting lines, same pattern: one subscription, kept forever.
+      onValue(ref(db, "queues"), function (snap) {
+        queuesData = snap.val() || {};
+        render();
+      }, function () {
+        showBanner("Can't load waiting lines.");
       });
     });
 
