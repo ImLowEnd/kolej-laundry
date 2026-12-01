@@ -4,7 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Laundry Status</title>
+  <title>Tualang Laundry · Live washer & dryer status</title>
+  <meta name="description" content="See which washers and dryers are free in Tualang 1, 2 and 3, start a cycle, and join the waiting line. Live on every phone.">
+  <link rel="canonical" href="https://laundry-hackaton-1.web.app/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1d2433">
+  <!-- Link preview (WhatsApp, Telegram, etc.) -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://laundry-hackaton-1.web.app/">
+  <meta property="og:title" content="Tualang Laundry · Live washer & dryer status">
+  <meta property="og:description" content="Check free machines, start a cycle and join the waiting line for Tualang 1, 2 and 3.">
+  <meta property="og:image" content="https://laundry-hackaton-1.web.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Tualang Laundry status cards showing free, in-use and finished machines">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Structured data for search engines -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Tualang Laundry Status",
+    "url": "https://laundry-hackaton-1.web.app/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any (web browser)",
+    "description": "Live status and waiting line for the washing machines and dryers in the Tualang 1, 2 and 3 residence blocks.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MYR" }
+  }
+  </script>
   <script>
     // Apply the saved theme BEFORE the page paints, so there is no
     // white flash when reopening in dark mode.
@@ -200,6 +227,8 @@
 
     .info { margin: 8px 0 12px; color: var(--muted); font-size: 0.95rem; }
     .timer { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+    /* cycle summary ("Hot · 45 min") above the timer on a busy machine */
+    .cycle { margin: 8px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
 
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .actions button {
@@ -267,6 +296,70 @@
       cursor: pointer;
     }
 
+    /* ---- Bottom-sheet modal for picking cycle + temperature ---- */
+    #modal-overlay {
+      display: none;               /* shown by adding the .open class */
+      position: fixed;
+      inset: 0;                    /* covers the whole screen */
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 10;
+    }
+    #modal-overlay.open { display: block; }
+    #modal-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--card);
+      color: var(--text);
+      border-radius: 16px 16px 0 0;
+      padding: 16px;
+      box-shadow: 0 -4px 16px var(--shadow);
+      z-index: 11;
+      display: none;               /* hidden until the overlay is open */
+    }
+    /* The sheet sits right after the overlay in the HTML, so "+" shows
+       it only while the overlay has the .open class. */
+    #modal-overlay.open + #modal-sheet { display: block; }
+    #modal-title { margin: 0 0 12px; font-size: 1.15rem; font-weight: 700; }
+    .modal-label {
+      margin: 12px 0 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    /* big pill buttons for the choices; .sel marks the picked one */
+    .pill-row { display: flex; gap: 8px; }
+    .pill {
+      flex: 1;
+      min-height: 44px;            /* big enough for thumbs */
+      border: 2px solid var(--tab-border);
+      border-radius: 999px;
+      background: var(--tab-bg);
+      color: var(--tab-text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.sel { background: var(--tab-active-bg); color: var(--tab-active-text); }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-actions button {
+      flex: 1;
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--tab-bg);
+      color: var(--tab-text);
+    }
+    .modal-actions .btn-go { background: var(--free); color: var(--btn-text); }
+
     footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 16px; }
   </style>
 </head>
@@ -289,7 +382,22 @@
 
   <main id="machines">Loading...</main>
 
-  <footer>Washer 30 min · Dryer 45 min</footer>
+  <!-- Start-cycle picker: a sheet that slides up over the page.
+       Lives OUTSIDE #machines so render() never rebuilds it. -->
+  <div id="modal-overlay"></div>
+  <div id="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Start</h2>
+    <div class="modal-label" id="modal-time-label">Time</div>
+    <div class="pill-row" id="modal-time-pills"></div>
+    <div class="modal-label" id="modal-temp-label">Temperature</div>
+    <div class="pill-row" id="modal-temp-pills"></div>
+    <div class="modal-actions">
+      <button id="modal-cancel">Cancel</button>
+      <button id="modal-go" class="btn-go">Start</button>
+    </div>
+  </div>
+
+  <footer>Washer 30/45/60 min · Dryer 45/60/90 min</footer>
 
   <script type="module">
     // Firebase loaded from the official CDN — no npm, no build step.
@@ -315,6 +423,21 @@
     // Machine names are fixed in code: 0-2 = washers, 3 = dryer.
     const MACHINE_NAMES = ["Washer 1", "Washer 2", "Washer 3", "Dryer 1"];
     const min = 60 * 1000;
+
+    // Cycle choices shown in the Start sheet. minutes and label build the
+    // timer and the "Hot · 45 min" line; temp values are stored in the DB.
+    const WASHER_CYCLES = [
+      { minutes: 30, label: "30 min",  temp: "cold",  tempLabel: "Cold" },
+      { minutes: 45, label: "45 min",  temp: "warm",  tempLabel: "Warm" },
+      { minutes: 60, label: "1 hour",  temp: "hot",   tempLabel: "Hot" }
+    ];
+    const DRYER_CYCLES = [
+      { minutes: 45, label: "45 min",     temp: "low",    tempLabel: "Low" },
+      { minutes: 60, label: "1 hour",     temp: "medium", tempLabel: "Medium" },
+      { minutes: 90, label: "1 h 30 min", temp: "high",   tempLabel: "High" }
+    ];
+    // Defaults: 30 min Warm for washers, 45 min Medium for the dryer.
+    const DEFAULT_PICK = { time: 0, temp: 1 };
 
     const CLAIM_MS = 5 * 60 * 1000; // how long a free machine is held for you
 
@@ -393,7 +516,9 @@
         name: MACHINE_NAMES[i],
         state: saved ? saved.state : "free",
         endsAt: saved ? saved.endsAt : 0,
-        by: saved ? saved.by : null
+        by: saved ? saved.by : null,
+        temp: saved ? saved.temp : null,
+        updatedAt: saved ? saved.updatedAt : 0
       };
     }
 
@@ -471,6 +596,31 @@
       return result;
     }
 
+    // Pretty label for a stored temp value (cold -> Cold ...).
+    const TEMP_LABELS = {
+      cold: "Cold", warm: "Warm", hot: "Hot",
+      low: "Low", medium: "Medium", high: "High"
+    };
+
+    // The "Hot · 45 min" line for a busy card. The duration comes from
+    // endsAt - updatedAt (when the cycle was started). Old data without
+    // a temp just gets "" and the line is left out.
+    function cycleLine(m) {
+      const parts = [];
+      if (TEMP_LABELS[m.temp]) parts.push(TEMP_LABELS[m.temp]);
+      if (m.updatedAt && m.endsAt > m.updatedAt) {
+        parts.push(cycleLabel(Math.round((m.endsAt - m.updatedAt) / min)));
+      }
+      return parts.join(" · ");
+    }
+
+    // Minutes (30/45/60/90) -> the same wording used in the Start sheet.
+    function cycleLabel(minutes) {
+      if (minutes === 60) return "1 hour";
+      if (minutes === 90) return "1 h 30 min";
+      return minutes + " min";
+    }
+
     // Build the HTML for one machine card. i is the machine's position
     // in its block, used by the buttons to find the machine again.
     // 'hold' (from the queue logic) says a free machine is being kept
@@ -495,7 +645,10 @@
         }
       } else if (state === "busy") {
         badge = "In use";
-        info = '<span class="timer">' + formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
+        // optional "Hot · 45 min" line above the timer (old data: none)
+        const line = cycleLine(m);
+        const cycle = line ? '<div class="cycle">' + escapeHTML(line) + '</div>' : "";
+        info = cycle + '<span class="timer">' + formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
       } else if (state === "done") {
         badge = "Finished";
         info = "Waiting for " + escapeHTML(m.by) + " to collect";
@@ -639,27 +792,87 @@
       });
     }
 
-    // Cycle length: 30 min for washers, 45 min for dryers.
-    function cycleMs(i) {
-      return i === 3 ? 45 * min : 30 * min;
+    // ---- Start-cycle sheet ("which cycle and temperature?") ----
+    // Tapping Start no longer writes right away; it opens this sheet.
+    // 'index' is the machine, time/temp are the picked pill positions.
+    let modal = { index: null, time: DEFAULT_PICK.time, temp: DEFAULT_PICK.temp };
+    const sheetEl = document.getElementById("modal-sheet");
+    const overlayEl = document.getElementById("modal-overlay");
+
+    // The choice list for whichever machine the sheet is open for.
+    function modalCycles() {
+      return modal.index === 3 ? DRYER_CYCLES : WASHER_CYCLES;
     }
 
-    function startMachine(block, i) {
+    // (Re)draw the pills from the current picks. Selected pills get
+    // .sel and aria-pressed so screen readers hear them as picked.
+    function renderPills() {
+      const cycles = modalCycles();
+
+      document.getElementById("modal-title").textContent = "Start " + MACHINE_NAMES[modal.index];
+      document.getElementById("modal-time-pills").innerHTML = cycles.map(function (c, idx) {
+        return '<button class="pill' + (idx === modal.time ? " sel" : "") + '" data-group="time" data-idx="' + idx +
+               '" aria-pressed="' + (idx === modal.time) + '">' + c.label + "</button>";
+      }).join("");
+      document.getElementById("modal-temp-pills").innerHTML = cycles.map(function (c, idx) {
+        return '<button class="pill' + (idx === modal.temp ? " sel" : "") + '" data-group="temp" data-idx="' + idx +
+               '" aria-pressed="' + (idx === modal.temp) + '">' + c.tempLabel + "</button>";
+      }).join("");
+    }
+
+    function openModal(i) {
+      modal.index = i;
+      modal.time = DEFAULT_PICK.time;   // reset to the defaults each time
+      modal.temp = DEFAULT_PICK.temp;
+      renderPills();
+      overlayEl.classList.add("open");
+    }
+
+    function closeModal() {
+      overlayEl.classList.remove("open");
+      modal.index = null;
+    }
+
+    // Pill taps: select a time or temperature and redraw just the pills.
+    sheetEl.addEventListener("click", function (event) {
+      const pill = event.target.closest("button[data-group]");
+      if (!pill) return;
+      modal[pill.dataset.group] = Number(pill.dataset.idx);
+      renderPills();
+    });
+
+    document.getElementById("modal-cancel").addEventListener("click", closeModal);
+    // tapping the dark background also dismisses the sheet
+    overlayEl.addEventListener("click", closeModal);
+    // so does the Escape key
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && modal.index !== null) closeModal();
+    });
+
+    // "Start" inside the sheet: same write as before, plus the chosen
+    // cycle length and temperature, plus leaving the waiting line.
+    document.getElementById("modal-go").addEventListener("click", function () {
+      const i = modal.index;
+      if (i === null) return;                       // sheet wasn't open
+      const cycle = modalCycles()[modal.time];
+      closeModal();
+
       const name = getName();
-      if (!name) return;                          // cancelled or empty
+      if (!name) return;                            // cancelled or empty
       // Starting also drops me from the waiting line for this type,
       // in the SAME update (so the two can never disagree).
-      const queuePath = "queues/" + block + "/" + (i === 3 ? "dryer" : "washer") + "/" + auth.currentUser.uid;
+      const queuePath = "queues/" + currentBlock + "/" + (i === 3 ? "dryer" : "washer") + "/" + auth.currentUser.uid;
       const extra = {};
       extra[queuePath] = null;
-      writeMachine(block, i, {
+      writeMachine(currentBlock, i, {
         state: "busy",
-        endsAt: serverNow() + cycleMs(i),
+        endsAt: serverNow() + cycle.minutes * min,
+        temp: cycle.temp,
         by: name,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
       }, extra);
-    }
+    });
 
     function setSimple(block, i, state) {
       writeMachine(block, i, {
@@ -714,7 +927,7 @@
       const m = machineAt(currentBlock, i);
       if (!m) return;                             // stale index, just ignore
 
-      if (btn.dataset.action === "start") startMachine(currentBlock, i);
+      if (btn.dataset.action === "start") openModal(i);
       else if (btn.dataset.action === "done") setSimple(currentBlock, i, "free");
       else if (btn.dataset.action === "report") {
         if (confirm("Mark " + m.name + " as broken?")) setSimple(currentBlock, i, "broken");
