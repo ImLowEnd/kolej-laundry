@@ -5,10 +5,12 @@
     ".write": false,
 
     "blocks": {
+      // blocks/<block>/<machine>: block T1-T3 (Tualang), D1/D2A/D2B/D3 (Dahlia);
+      // machine w1-w4 = washers, d1-d2 = dryers. Each block only shows the ones it has.
       // Anyone signed in (anonymous is fine) can read machine status.
       ".read": "auth != null",
       "$block": {
-        ".validate": "$block === 'A' || $block === 'B' || $block === 'C'",
+        ".validate": "$block === 'T1' || $block === 'T2' || $block === 'T3' || $block === 'D1' || $block === 'D2A' || $block === 'D2B' || $block === 'D3'",
         "$machine": {
           // Write allowed only if, in the SAME update, this device also stamped
           // actions/<its uid> with the server time. The actions rule below
@@ -20,8 +22,8 @@
           // 3) One running washer and one running dryer per person: starting a
           //    machine needs your active/<uid>/<type> slot empty or expired, and
           //    the same update must fill it with this cycle's end time.
-          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('uid').val() !== auth.uid && now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken') && (newData.child('state').val() !== 'busy' || ($machine === '3' && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || ($machine !== '3' && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
-          ".validate": "($machine === '0' || $machine === '1' || $machine === '2' || $machine === '3') && newData.hasChildren(['state', 'uid', 'updatedAt'])",
+          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('uid').val() !== auth.uid && now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken') && (newData.child('state').val() !== 'busy' || ($machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || (!$machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
+          ".validate": "$machine.matches(/^(w[1-4]|d[12])$/) && newData.hasChildren(['state', 'uid', 'updatedAt'])",
           "state":     { ".validate": "newData.val() === 'free' || newData.val() === 'busy' || newData.val() === 'broken'" },
           "uid":       { ".validate": "newData.val() === auth.uid" },
           "updatedAt": { ".validate": "newData.val() === now" },
@@ -67,9 +69,10 @@
 
     "queues": {
       // Waiting lines: queues/<block>/<washer|dryer>/<uid> = { name, joinedAt }
+      // Blocks: T1-T3 = Tualang 1-3, D1, D2A, D2B, D3 = Dahlia.
       ".read": "auth != null",
       "$block": {
-        ".validate": "$block === 'A' || $block === 'B' || $block === 'C'",
+        ".validate": "$block === 'T1' || $block === 'T2' || $block === 'T3' || $block === 'D1' || $block === 'D2A' || $block === 'D2B' || $block === 'D3'",
         "$type": {
           ".validate": "$type === 'washer' || $type === 'dryer'",
           "$uid": {

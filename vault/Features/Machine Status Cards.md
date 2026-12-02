@@ -1,6 +1,6 @@
 # Machine status cards
 
-There's a tab for each block and a card for each machine. A card is in one of four states:
+At the top you pick the college (Tualang or Dahlia), then the block. There's a card for each machine, and each block shows however many washers and dryers it really has. A card is in one of four states:
 
 - **Free**: Start and Report broken buttons
 - **In use**: countdown and the name of whoever started it

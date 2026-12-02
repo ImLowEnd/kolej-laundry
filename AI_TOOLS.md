@@ -22,6 +22,8 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 2 Dec | `<head>` meta/OG/canonical/JSON-LD tags | Link previews, search, polish | ILMUcode was busy editing `index.html`; avoided two tools editing one file |
 | 2 Dec | `404.html`, `robots.txt`, `sitemap.xml`, `llms.txt`, `favicon.svg`, `og.png` (Python/Pillow) | Site polish basics | Done in parallel while ILMUcode built the queue |
 | 2 Dec | Rules for owner-only pick-up, one-machine limit, broken reasons, usage counter, and the read rule for your own limit slot | Enforce my teammate Hilmi's suggestions on the server so they can't be bypassed | Security-critical; rules kept with the reviewing tool, as before. ILMUcode wrote all the matching page code |
+| 2 Dec | Rules for Dahlia blocks and the new machine ids (w1-w4, d1-d2) | Server-side checks for the new layout | Same as the other rules. ILMUcode wrote the page changes |
+| 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 
 ## Notes for YTL AI Labs feedback

@@ -1,12 +1,14 @@
 # Data model
 
 ```
-blocks/{A|B|C}/{0..3}                 state, endsAt, temp, by, uid, updatedAt
-queues/{A|B|C}/{washer|dryer}/{uid}   name, joinedAt
-actions/{uid}                         time of that phone's last change
+blocks/{block}/{w1..w4|d1..d2}        state, endsAt, temp, issue, by, uid, updatedAt
+queues/{block}/{washer|dryer}/{uid}    name, joinedAt
+active/{uid}/{washer|dryer}            end time of your running cycle (one each)
+stats/{date}/{starts|joins}            daily usage counter
+actions/{uid}                          time of that phone's last change
 ```
 
-A, B and C are Tualang 1, 2 and 3. Machines 0 to 2 are washers, 3 is the dryer. If a machine has no record yet, it counts as free.
+Blocks are T1, T2, T3 (Tualang) and D1, D2A, D2B, D3 (Dahlia). Machines starting with w are washers and d are dryers; the page only shows the ones each block has. If a machine has no record yet, it counts as free.
 
 Every change is saved in a single write that also updates `actions/{uid}`. That's what the rate limit checks.
 

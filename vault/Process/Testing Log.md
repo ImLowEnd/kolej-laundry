@@ -23,4 +23,8 @@ Things I checked, and what happened:
 - the owner's Done frees their slot so they can start again
 - found and fixed: the saved temperature was following the time choice
 
+- Dahlia: college switch, 4 washers + 2 dryers in Dahlia 1, tabs fit a phone
+- queue with 3 people on two dryers: first two get one dryer each in join order, third waits, claiming removes you from the line
+- old block ids and machines a block doesn't have are refused
+
 Still to do: a full test from a real phone on mobile data.

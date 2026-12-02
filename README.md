@@ -1,12 +1,12 @@
-# Tualang Laundry
+# Kolej Laundry
 
-Live washer and dryer status for the Tualang 1, 2 and 3 residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
+Live washer and dryer status for the Tualang and Dahlia residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
 
 **Live:** https://laundry-hackaton-1.web.app
 
 ## The problem
 
-Each Tualang block shares 3 washers and 1 dryer. You carry your basket down and every machine is running, with no idea which one finishes first. Finished laundry sits inside because the owner forgot, and broken machines stay broken until someone loads one by accident. There's no app or display for any of this.
+Each residence block shares a handful of machines: 3 washers and 1 dryer in each Tualang block, and 3–4 washers with 1–2 dryers in each Dahlia block. You carry your basket down and every machine is running, with no idea which one finishes first. Finished laundry sits inside because the owner forgot, and broken machines stay broken until someone loads one by accident. There's no app or display for any of this.
 
 ## What it does
 
@@ -17,7 +17,7 @@ Each Tualang block shares 3 washers and 1 dryer. You carry your basket down and 
 - A warning 3 minutes before your own cycle ends.
 - Only the person who started a machine can mark it collected for the first 10 minutes after it finishes.
 - One running washer and one running dryer per person.
-- Each block has its own link (`?block=1`, `?block=2`, `?block=3`) for its QR code.
+- Two colleges, seven blocks: Tualang 1–3 and Dahlia 1, 2A, 2B, 3. Each block has its own link (`?block=T1` … `?block=D3`) for its QR code.
 
 Several of these came from suggestions gathered while testing in Tualang during build week.
 

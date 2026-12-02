@@ -1,8 +1,8 @@
-# Tualang Laundry Status
+# Kolej Laundry
 
-> Live status board and waiting line for the washing machines and dryers in the Tualang 1, 2 and 3 residence blocks. Opened from a QR code on the laundry room wall.
+> Live status board and waiting line for the washing machines and dryers in the Tualang (1, 2, 3) and Dahlia (1, 2A, 2B, 3) residence blocks. Opened from a QR code on the laundry room wall.
 
-- Each block has 3 washers and 1 dryer. Cards show Free, In use (time left), Finished (waiting to be collected) or Broken.
+- Tualang blocks have 3 washers and 1 dryer each; Dahlia blocks have 3-4 washers and 1-2 dryers. Cards show Free, In use (time left), Finished (waiting to be collected) or Broken.
 - Starting a machine: pick time (washer 30/45/60 min, dryer 45/60/90 min) and temperature. No sensors: the app stores the end time and every phone counts down from it.
 - Waiting line: when all machines are busy, tap "Notify me". When one frees up, the first person in line has 5 minutes to claim it.
 - Privacy: only a first name or nickname is stored. No accounts, no email, no tracking.

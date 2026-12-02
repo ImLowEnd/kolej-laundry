@@ -18,6 +18,7 @@ Redeploy: `firebase deploy --only hosting,database`
 - 2 Dec: Built from Hilmi's suggestions (teammate): owner-only pick-up for 10 min, 3-min warning (banner, vibrate, notification), 1 running washer + 1 dryer per person, broken reason picker, usage counter in footer, per-block links (?block=1/2/3) + remembers block. Rules updated. Tested live incl. 6 attacks (all refused). DEPLOYED.
 - 2 Dec: Fixed bug live since 2 Dec: saved temperature followed the time choice.
 - 2 Dec: Skipped from Hilmi's list: student ID login (privacy/PDPA), payment (machines already take TNG). Note: Hilmi is on the team, so his use does NOT count as Real User proof (T&C section 2). Need residents outside the team.
+- 2 Dec: Dahlia added (college switch, per-block machine counts, ids w1-w4/d1-d2, links ?block=T1..D3). Renamed Kolej Laundry. Tested live: buttons, limits, 3-person queue on 2 dryers, invalid ids refused. DEPLOYED.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
 ## Plan (day by day)
@@ -45,7 +46,7 @@ Redeploy: `firebase deploy --only hosting,database`
 
 ## Broken / open
 - IDEA (parked 2 Dec, user said not now): "Demo" tab as a pretend 4th block for testing/video/judges without touching real blocks.
-- Dahlia: D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d. Being added 2 Dec.
+- Dahlia: D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d.
 - If `firebase deploy` says "Failed to get instance details", retry later or deploy `--only hosting`.
 - Blocks: Tualang 1, 2, 3 (data keys A/B/C).
 - API key was pasted in chat: rotate it.

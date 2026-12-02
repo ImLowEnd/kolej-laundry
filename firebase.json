@@ -4,7 +4,6 @@
     "ignore": [
       "firebase.json",
       "database.rules.json",
-      "database.rules.next.json",
       ".firebaserc",
       "CLAUDE.md",
       "PROGRESS.md",
