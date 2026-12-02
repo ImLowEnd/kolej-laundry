@@ -864,7 +864,7 @@
     // Vibrate + system notification, best effort: any failure is ignored.
     function notifyUser(title, body) {
       try {
-        navigator.vibrate && navigator.vibrate(200);
+        (navigator.userActivation ? navigator.userActivation.hasBeenActive : true) && navigator.vibrate && navigator.vibrate(200);
         if ("Notification" in window && Notification.permission === "granted") {
           new Notification(title, { body: body, icon: "/favicon.svg" });
         }
