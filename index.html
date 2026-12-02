@@ -4,31 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Tualang Laundry · Live washer & dryer status</title>
-  <meta name="description" content="See which washers and dryers are free in Tualang 1, 2 and 3, start a cycle, and join the waiting line. Live on every phone.">
+  <title>Kolej Laundry · Live washer & dryer status (Tualang & Dahlia)</title>
+  <meta name="description" content="See which washers and dryers are free in Tualang and Dahlia, start a cycle, and join the waiting line. Live on every phone.">
   <link rel="canonical" href="https://laundry-hackaton-1.web.app/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="theme-color" content="#1d2433">
   <!-- Link preview (WhatsApp, Telegram, etc.) -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://laundry-hackaton-1.web.app/">
-  <meta property="og:title" content="Tualang Laundry · Live washer & dryer status">
-  <meta property="og:description" content="Check free machines, start a cycle and join the waiting line for Tualang 1, 2 and 3.">
+  <meta property="og:title" content="Kolej Laundry · Live washer & dryer status (Tualang & Dahlia)">
+  <meta property="og:description" content="Check free machines, start a cycle and join the waiting line for Tualang and Dahlia.">
   <meta property="og:image" content="https://laundry-hackaton-1.web.app/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Tualang Laundry status cards showing free, in-use and finished machines">
+  <meta property="og:image:alt" content="Kolej Laundry status cards showing free, in-use and finished machines in Tualang and Dahlia">
   <meta name="twitter:card" content="summary_large_image">
   <!-- Structured data for search engines -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "Tualang Laundry Status",
+    "name": "Kolej Laundry Status",
     "url": "https://laundry-hackaton-1.web.app/",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Any (web browser)",
-    "description": "Live status and waiting line for the washing machines and dryers in the Tualang 1, 2 and 3 residence blocks.",
+    "description": "Live status and waiting line for the washing machines and dryers in the Tualang and Dahlia residence blocks.",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MYR" }
   }
   </script>
@@ -186,7 +186,17 @@
       padding: 8px 16px;
     }
 
-    /* Block tabs */
+    /* College switch: segmented control, same look as the sheet pills */
+    .college-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px 0;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .college-row .pill { flex: 1; font-weight: 600; }
+
+    /* Block tabs (only the selected college's blocks) */
     .tabs {
       display: flex;
       gap: 8px;
@@ -196,6 +206,7 @@
     }
     .tabs button {
       flex: 1;
+      min-width: 0;                /* let tabs shrink so 4 fit on a 375px phone */
       padding: 8px;
       border: 1.5px solid var(--line);
       background: var(--paper);
@@ -203,9 +214,17 @@
       border-radius: 8px;
       font-size: 0.95rem;
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       cursor: pointer;
     }
     .tabs button.active { background: var(--ink); color: var(--paper); }
+    /* narrow phones: slightly smaller tabs so the row never scrolls sideways */
+    @media (max-width: 400px) {
+      .tabs { gap: 6px; }
+      .tabs button { font-size: 0.85rem; padding: 8px 4px; }
+    }
 
     main {
       max-width: 600px;
@@ -416,7 +435,7 @@
   <header>
     <!-- Title left, theme toggle right (flex handles the layout). -->
     <div>
-      <h1>Tualang Laundry</h1>
+      <h1>Kolej Laundry</h1>
       <p>Live machine status</p>
     </div>
     <!-- Both icons inside; CSS shows the one for the current theme. -->
@@ -433,12 +452,9 @@
     </button>
   </header>
 
-  <!-- One tab per college block. A/B/C = Tualang 1/2/3. -->
-  <nav class="tabs">
-    <button class="active" data-block="A">Tualang 1</button>
-    <button data-block="B">Tualang 2</button>
-    <button data-block="C">Tualang 3</button>
-  </nav>
+  <!-- College switch on top, then one tab per block of that college. -->
+  <nav class="college-row" id="college-row"></nav>
+  <nav class="tabs" id="block-tabs"></nav>
 
   <main id="machines">Loading...</main>
 
@@ -469,7 +485,7 @@
   </div>
 
   <footer>
-    Washer 30/45/60 min · Dryer 45/60/90 min
+    Times: washer 30/45/60 min · dryer 45/60/90 min
     <div id="stats-line"></div>
   </footer>
 
@@ -494,13 +510,67 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    // Machine names are fixed in code: 0-2 = washers, 3 = dryer.
-    const MACHINE_NAMES = ["Washer 1", "Washer 2", "Washer 3", "Dryer 1"];
+    // ---- The ONLY place machine counts live ----
+    // Two colleges, each with blocks that have their own machines.
+    const COLLEGES = [
+      { id: "tualang", name: "Tualang", blocks: [
+        { id: "T1", name: "Tualang 1", washers: 3, dryers: 1 },
+        { id: "T2", name: "Tualang 2", washers: 3, dryers: 1 },
+        { id: "T3", name: "Tualang 3", washers: 3, dryers: 1 } ] },
+      { id: "dahlia", name: "Dahlia", blocks: [
+        { id: "D1",  name: "Dahlia 1",  washers: 4, dryers: 2 },
+        { id: "D2A", name: "Dahlia 2A", washers: 3, dryers: 1 },
+        { id: "D2B", name: "Dahlia 2B", washers: 3, dryers: 2 },
+        { id: "D3",  name: "Dahlia 3",  washers: 3, dryers: 1 } ] }
+    ];
+
     const min = 60 * 1000;
 
-    // The type of machine i: washers are 0-2, machine 3 is the dryer.
-    function machineType(i) {
-      return i === 3 ? "dryer" : "washer";
+    // ---- Small helpers that read the config above ----
+
+    // Every block in one flat list, e.g. T1, T2, T3, D1, ...
+    const ALL_BLOCKS = COLLEGES.flatMap(function (c) { return c.blocks; });
+
+    // Find a block object (or null) by its id, like "D2A".
+    function findBlock(id) {
+      return ALL_BLOCKS.find(function (b) { return b.id === id; }) || null;
+    }
+
+    // The college a block belongs to.
+    function collegeOfBlock(id) {
+      return COLLEGES.find(function (c) {
+        return c.blocks.some(function (b) { return b.id === id; });
+      });
+    }
+
+    // Machine ids of one type in a block, e.g. ("T1","dryer") -> ["d1"].
+    // 'block' here is the block object from the config.
+    function machineIds(block, type) {
+      const count = type === "dryer" ? block.dryers : block.washers;
+      const prefix = type === "dryer" ? "d" : "w";
+      const ids = [];
+      for (let n = 1; n <= count; n++) ids.push(prefix + n);
+      return ids;
+    }
+
+    // All machine ids in a block, washers first then dryers.
+    function allMachineIds(block) {
+      return machineIds(block, "washer").concat(machineIds(block, "dryer"));
+    }
+
+    // The type of a machine id: "d2" is a dryer, "w3" a washer.
+    function machineType(id) {
+      return id[0] === "d" ? "dryer" : "washer";
+    }
+
+    // Machine number ("w3" -> 3), used for display names and sorting.
+    function machineNumber(id) {
+      return Number(id.slice(1));
+    }
+
+    // The label on a card, e.g. "Washer 2" or "Dryer 1".
+    function machineName(id) {
+      return (machineType(id) === "dryer" ? "Dryer " : "Washer ") + machineNumber(id);
     }
 
     // Cycle choices shown in the Start sheet. minutes and label build the
@@ -521,25 +591,31 @@
     const CLAIM_MS = 5 * 60 * 1000; // how long a free machine is held for you
 
     // Which block to show: ?block= in the link wins, then the saved
-    // choice, then A. "1/2/3" in a link mean the same as "A/B/C".
+    // choice, then T1. Old links used A/B/C or 1/2/3 (= Tualang 1/2/3).
     function startingBlock() {
       try {
         const q = new URLSearchParams(location.search).get("block");
         if (q) {
-          const map = { "1": "A", "2": "B", "3": "C" };
           const up = q.toUpperCase();
-          if (up === "A" || up === "B" || up === "C") return up;
-          if (map[up]) return map[up];
+          // legacy spellings: 1/2/3 and A/B/C all meant Tualang blocks
+          const legacy = { "1": "T1", "2": "T2", "3": "T3", "A": "T1", "B": "T2", "C": "T3" };
+          if (legacy[up]) return legacy[up];
+          if (findBlock(up)) return up;
         }
       } catch (e) { /* bad URL — fall through to the saved block */ }
       try {
         const saved = localStorage.getItem("laundryBlock");
-        if (saved === "A" || saved === "B" || saved === "C") return saved;
+        if (saved && findBlock(saved)) return saved;
       } catch (e) { /* storage blocked — use the default */ }
-      return "A";
+      return "T1";
     }
 
-    let currentBlock = startingBlock();
+    let currentBlock = startingBlock();   // a block id like "D2A"
+    let currentCollege = collegeOfBlock(currentBlock).id;
+    // The block I last picked in each college, so switching back
+    // returns me to where I was.
+    let lastBlockByCollege = {};
+    lastBlockByCollege[currentCollege] = currentBlock;
     let blocksData = null;   // latest snapshot of /blocks (null = still loading)
     let queuesData = null;   // latest snapshot of /queues (null = still loading)
     let myActive = null;     // my running-machine slots: { washer, dryer }
@@ -609,11 +685,12 @@
     }
 
     // Build one machine object from the database. A missing node
-    // simply means the machine is free.
-    function machineAt(block, i) {
-      const saved = blocksData && blocksData[block] && blocksData[block][i];
+    // simply means the machine is free. 'id' is like "w2" or "d1".
+    function machineAt(blockId, id) {
+      const saved = blocksData && blocksData[blockId] && blocksData[blockId][id];
       return {
-        name: MACHINE_NAMES[i],
+        id: id,
+        name: machineName(id),
         state: saved ? saved.state : "free",
         endsAt: saved ? saved.endsAt : 0,
         by: saved ? saved.by : null,
@@ -635,23 +712,24 @@
     // Pure function: looks at the data we already have and says who
     // is using which free machine, who is waiting, and whose turn
     // expired. Called on every render, never writes anything.
-    // Returns { assignments: Map machineIndex -> { by, deadline, mine, uid },
+    // Returns { assignments: Map machineId -> { by, deadline, mine, uid },
     //           waiting: [{ uid, position }], expired: Set(uid) }.
-    function computeTurns(block, type) {
-      const indexes = type === "washer" ? [0, 1, 2] : [3];
+    function computeTurns(blockId, type) {
+      const block = findBlock(blockId);
+      const ids = machineIds(block, type);
 
       // Free machines of this type, oldest-free first.
       // freeSince is the machine's stored updatedAt (0 if missing).
-      const freeMachines = indexes
-        .map(function (i) {
-          const saved = blocksData && blocksData[block] && blocksData[block][i];
-          return { index: i, freeSince: saved ? (saved.updatedAt || 0) : 0 };
+      const freeMachines = ids
+        .map(function (id) {
+          const saved = blocksData && blocksData[blockId] && blocksData[blockId][id];
+          return { id: id, freeSince: saved ? (saved.updatedAt || 0) : 0 };
         })
-        .filter(function (m) { return displayState(machineAt(block, m.index)) === "free"; })
+        .filter(function (m) { return displayState(machineAt(blockId, m.id)) === "free"; })
         .sort(function (a, b) { return a.freeSince - b.freeSince; });
 
       // Queue entries, earliest joined first.
-      const raw = (queuesData && queuesData[block] && queuesData[block][type]) || {};
+      const raw = (queuesData && queuesData[blockId] && queuesData[blockId][type]) || {};
       // Entries older than 3 hours are ignored: that person has
       // probably gone, and shouldn't keep holding machines.
       const STALE_MS = 3 * 60 * min;
@@ -681,7 +759,7 @@
             continue;
           }
           // their turn: the machine is held until start + CLAIM_MS
-          result.assignments[m.index] = {
+          result.assignments[m.id] = {
             uid: e.uid, by: e.name,
             deadline: start + CLAIM_MS,
             mine: e.uid === me
@@ -729,11 +807,11 @@
       return minutes + " min";
     }
 
-    // Build the HTML for one machine card. i is the machine's position
-    // in its block, used by the buttons to find the machine again.
+    // Build the HTML for one machine card. 'id' is the machine's id
+    // (like "w2"), used by the buttons to find the machine again.
     // 'hold' (from the queue logic) says a free machine is being kept
     // for someone: { by, deadline, mine }.
-    function cardHTML(m, i, hold) {
+    function cardHTML(m, id, hold) {
       const state = displayState(m);
       const me = auth.currentUser ? auth.currentUser.uid : null;
 
@@ -743,10 +821,10 @@
         info = "Ready to use";
         if (!hold) {
           // normal free machine, anyone may start it
-          buttons += '<button class="btn-start" data-index="' + i + '" data-action="start">Start</button>';
+          buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">Start</button>';
         } else if (hold.mine) {
           // it's my turn — highlight my Start button
-          buttons += '<button class="btn-start mine" data-index="' + i + '" data-action="start">Start</button>';
+          buttons += '<button class="btn-start mine" data-machine="' + id + '" data-action="start">Start</button>';
         } else {
           // held for someone else — no Start button, just a note
           buttons += '<span class="reserved">Reserved for ' + escapeHTML(hold.by) +
@@ -765,7 +843,7 @@
         // After that anyone can (the laundry needs to keep moving).
         const ownerPickupAt = m.endsAt + 10 * min;
         if (m.uid === me || serverNow() >= ownerPickupAt) {
-          buttons += '<button class="btn-done" data-index="' + i + '" data-action="done">Done, collected</button>';
+          buttons += '<button class="btn-done" data-machine="' + id + '" data-action="done">Done, collected</button>';
         } else {
           // someone else's machine: show how long until anyone may collect
           buttons += '<span class="reserved">Only ' + escapeHTML(m.by) + ' can mark collected for ' +
@@ -774,9 +852,9 @@
       } else {
         badge = "Broken";
         info = BROKEN_LABELS[m.issue] ? "Reported: " + BROKEN_LABELS[m.issue] : "Reported out of order";
-        buttons += '<button class="btn-fixed" data-index="' + i + '" data-action="fixed">Fixed</button>';
+        buttons += '<button class="btn-fixed" data-machine="' + id + '" data-action="fixed">Fixed</button>';
       }
-      if (state !== "broken") buttons += '<button class="btn-report" data-index="' + i + '" data-action="report">Report broken</button>';
+      if (state !== "broken") buttons += '<button class="btn-report" data-machine="' + id + '" data-action="report">Report broken</button>';
 
       // my own machine finishing soon: thicker accent outline
       const soon = state === "busy" && m.uid === me &&
@@ -800,9 +878,9 @@
       // currently holding a claim on a machine
       const waitingCount = turns.waiting.length + Object.keys(turns.assignments).length;
 
-      let mineAssignedIndex = null;
-      for (const i in turns.assignments) {
-        if (turns.assignments[i].uid === uid) mineAssignedIndex = Number(i);
+      let mineAssignedId = null;
+      for (const id in turns.assignments) {
+        if (turns.assignments[id].uid === uid) mineAssignedId = id;
       }
       const myWaiting = turns.waiting.find(function (w) { return w.uid === uid; });
       const myExpired = turns.expired[uid] === true;
@@ -810,18 +888,18 @@
       // Machines that are free BUT held for someone else are not usable
       // by me, so they don't count when deciding to offer "notify me".
       const freeForMe = countFree(type) - Object.keys(turns.assignments).length;
-      const concernsMe = mineAssignedIndex !== null || myWaiting || myExpired;
+      const concernsMe = mineAssignedId !== null || myWaiting || myExpired;
 
       // Show the panel when it concerns me, when nothing is usable, or
       // when people are waiting. Otherwise hide it (all normal cards).
       if (!concernsMe && freeForMe > 0 && waitingCount === 0) return "";
 
-      let html = '<div class="queue-panel' + (mineAssignedIndex !== null ? " assigned" : "") + '">';
+      let html = '<div class="queue-panel' + (mineAssignedId !== null ? " assigned" : "") + '">';
 
-      if (mineAssignedIndex !== null) {
+      if (mineAssignedId !== null) {
         // a machine is being held for me right now
-        const a = turns.assignments[mineAssignedIndex];
-        html += '<div class="queue-claim">' + MACHINE_NAMES[mineAssignedIndex] +
+        const a = turns.assignments[mineAssignedId];
+        html += '<div class="queue-claim">' + machineName(mineAssignedId) +
                 ' is free - claim it within ' +
                 formatTime(a.deadline - serverNow()) + '</div>';
       } else if (myExpired) {
@@ -850,15 +928,15 @@
 
     // How many machines of this type are currently free (by displayState).
     function countFree(type) {
-      const indexes = type === "washer" ? [0, 1, 2] : [3];
-      return indexes.filter(function (i) {
-        return displayState(machineAt(currentBlock, i)) === "free";
+      const block = findBlock(currentBlock);
+      return machineIds(block, type).filter(function (id) {
+        return displayState(machineAt(currentBlock, id)) === "free";
       }).length;
     }
 
     // ---- "Finishing soon" warnings for MY running machines ----
     // Fires at most once per cycle: once in the last 3 minutes, once
-    // at the end. The key block+i+endsAt identifies one cycle.
+    // at the end. The key block+id+endsAt identifies one cycle.
     const warnedSoon = new Set();
 
     // Vibrate + system notification, best effort: any failure is ignored.
@@ -872,32 +950,32 @@
     }
 
     // Called on every render: updates the accent banner and fires alerts.
-    // Checks every block, so I still get warned while looking at another tab.
+    // Checks every block of every college, so I still get warned while
+    // looking at another tab.
     function updateSoonWarnings() {
       const me = auth.currentUser ? auth.currentUser.uid : null;
       const el = document.getElementById("soon-banner");
       let bannerText = "";
 
       if (me && blocksData) {
-        for (const block of ["A", "B", "C"]) {
-          for (let i = 0; i < MACHINE_NAMES.length; i++) {
-            const m = machineAt(block, i);
+        for (const block of ALL_BLOCKS) {
+          for (const id of allMachineIds(block)) {
+            const m = machineAt(block.id, id);
             if (m.state !== "busy" || m.uid !== me) continue;   // only my machines
             const left = m.endsAt - serverNow();
 
             if (left > 0 && left <= 3 * min) {
               bannerText = "Your " + m.name + " finishes in " + formatTime(left) +
                            ". Get ready to collect.";
-              if (!warnedSoon.has("soon" + block + i + m.endsAt)) {
-                warnedSoon.add("soon" + block + i + m.endsAt);
+              if (!warnedSoon.has("soon" + block.id + id + m.endsAt)) {
+                warnedSoon.add("soon" + block.id + id + m.endsAt);
                 notifyUser("Laundry almost done",
-                  m.name + " in Tualang " + (block === "A" ? "1" :
-                    block === "B" ? "2" : "3") + " finishes in 3 minutes");
+                  m.name + " in " + block.name + " finishes in 3 minutes");
               }
             } else if (left <= 0) {
               // finished: alert once, then stop showing the banner
-              if (!warnedSoon.has("end" + block + i + m.endsAt)) {
-                warnedSoon.add("end" + block + i + m.endsAt);
+              if (!warnedSoon.has("end" + block.id + id + m.endsAt)) {
+                warnedSoon.add("end" + block.id + id + m.endsAt);
                 notifyUser("Laundry almost done",
                   m.name + " is done. Please collect your laundry.");
               }
@@ -942,12 +1020,13 @@
       removeExpiredEntry("washer", washerTurns);
       removeExpiredEntry("dryer", dryerTurns);
 
+      const block = findBlock(currentBlock);
       document.getElementById("machines").innerHTML =
         queuePanelHTML("washer", washerTurns) +
         queuePanelHTML("dryer", dryerTurns) +
-        MACHINE_NAMES.map(function (_, i) {
-          const hold = (i === 3 ? dryerTurns : washerTurns).assignments[i];
-          return cardHTML(machineAt(currentBlock, i), i, hold);
+        allMachineIds(block).map(function (id) {
+          const turns = machineType(id) === "dryer" ? dryerTurns : washerTurns;
+          return cardHTML(machineAt(currentBlock, id), id, turns.assignments[id]);
         }).join("");
 
       updateSoonWarnings();
@@ -981,9 +1060,9 @@
     // 'machine' replaces the old node (not merged). Free/broken machines
     // omit endsAt and by. 'extra' (optional) adds more paths to the same
     // update — used to clear my queue entry when I start a machine.
-    function writeMachine(block, i, machine, extra) {
+    function writeMachine(blockId, id, machine, extra) {
       const changes = {};
-      changes["blocks/" + block + "/" + i] = machine;
+      changes["blocks/" + blockId + "/" + id] = machine;
       changes["actions/" + auth.currentUser.uid] = serverTimestamp();
       Object.assign(changes, extra || {});
       update(ref(db), changes).catch(function () {
@@ -994,14 +1073,15 @@
 
     // ---- Start-cycle sheet ("which cycle and temperature?") ----
     // Tapping Start no longer writes right away; it opens this sheet.
-    // 'index' is the machine, time/temp are the picked pill positions.
-    let modal = { index: null, time: DEFAULT_PICK.time, temp: DEFAULT_PICK.temp };
+    // 'machine' is the machine id (like "w2"); time/temp are the picked
+    // pill positions.
+    let modal = { machine: null, time: DEFAULT_PICK.time, temp: DEFAULT_PICK.temp };
     const sheetEl = document.getElementById("modal-sheet");
     const overlayEl = document.getElementById("modal-overlay");
 
     // The choice list for whichever machine the sheet is open for.
     function modalCycles() {
-      return modal.index === 3 ? DRYER_CYCLES : WASHER_CYCLES;
+      return machineType(modal.machine) === "dryer" ? DRYER_CYCLES : WASHER_CYCLES;
     }
 
     // (Re)draw the pills from the current picks. Selected pills get
@@ -1009,7 +1089,7 @@
     function renderPills() {
       const cycles = modalCycles();
 
-      document.getElementById("modal-title").textContent = "Start " + MACHINE_NAMES[modal.index];
+      document.getElementById("modal-title").textContent = "Start " + machineName(modal.machine);
       document.getElementById("modal-time-pills").innerHTML = cycles.map(function (c, idx) {
         return '<button class="pill' + (idx === modal.time ? " sel" : "") + '" data-group="time" data-idx="' + idx +
                '" aria-pressed="' + (idx === modal.time) + '">' + c.label + "</button>";
@@ -1020,15 +1100,15 @@
       }).join("");
     }
 
-    function openModal(i) {
+    function openModal(id) {
       // One washer + one dryer per person: if my slot of this type is
       // still running, the Start sheet won't even open.
-      const type = machineType(i);
+      const type = machineType(id);
       if (myActive && myActive[type] && myActive[type] > serverNow()) {
         showBanner("You already have a " + type + " running");
         return;
       }
-      modal.index = i;
+      modal.machine = id;
       modal.time = DEFAULT_PICK.time;   // reset to the defaults each time
       modal.temp = DEFAULT_PICK.temp;
       renderPills();
@@ -1037,7 +1117,7 @@
 
     function closeModal() {
       overlayEl.classList.remove("open");
-      modal.index = null;
+      modal.machine = null;
     }
 
     // Pill taps: select a time or temperature and redraw just the pills.
@@ -1053,14 +1133,14 @@
     overlayEl.addEventListener("click", closeModal);
     // so does the Escape key
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && modal.index !== null) closeModal();
+      if (event.key === "Escape" && modal.machine !== null) closeModal();
     });
 
     // "Start" inside the sheet: same write as before, plus the chosen
     // cycle length and temperature, plus leaving the waiting line.
     document.getElementById("modal-go").addEventListener("click", function () {
-      const i = modal.index;
-      if (i === null) return;                       // sheet wasn't open
+      const id = modal.machine;
+      if (id === null) return;                      // sheet wasn't open
       const cycles = modalCycles();
       const minutes = cycles[modal.time].minutes;   // time pick -> duration
       const temp = cycles[modal.temp].temp;         // temp pick -> temperature
@@ -1078,13 +1158,13 @@
       // Starting also drops me from the waiting line, fills my "one
       // running machine of this type" slot, and counts today's usage —
       // all in the SAME update (so they can never disagree).
-      const type = machineType(i);
+      const type = machineType(id);
       const uid = auth.currentUser.uid;
       const extra = {};
       extra["queues/" + currentBlock + "/" + type + "/" + uid] = null;
       extra["active/" + uid + "/" + type] = endsAt;
       extra["stats/" + statsKey() + "/starts"] = increment(1);
-      writeMachine(currentBlock, i, {
+      writeMachine(currentBlock, id, {
         state: "busy",
         endsAt: endsAt,
         temp: temp,
@@ -1102,14 +1182,14 @@
       { value: "door",     label: "Door stuck" },
       { value: "other",    label: "Other" }
     ];
-    let reportSheet = { index: null, reason: null };   // reason = value or null
+    let reportSheet = { machine: null, reason: null };   // reason = value or null
     const reportSheetEl = document.getElementById("report-sheet");
     const reportOverlayEl = document.getElementById("report-overlay");
 
     // Redraw the reason pills; Report stays disabled until one is picked.
     function renderReasonPills() {
       document.getElementById("report-title").textContent =
-        "What's wrong with " + MACHINE_NAMES[reportSheet.index] + "?";
+        "What's wrong with " + machineName(reportSheet.machine) + "?";
       document.getElementById("report-pills").innerHTML = REASON_OPTIONS.map(function (opt) {
         const sel = opt.value === reportSheet.reason;
         return '<button class="pill' + (sel ? " sel" : "") + '" data-reason="' + opt.value +
@@ -1118,8 +1198,8 @@
       document.getElementById("report-go").disabled = reportSheet.reason === null;
     }
 
-    function openReportSheet(i) {
-      reportSheet.index = i;
+    function openReportSheet(id) {
+      reportSheet.machine = id;
       reportSheet.reason = null;    // nothing selected yet
       renderReasonPills();
       reportOverlayEl.classList.add("open");
@@ -1127,7 +1207,7 @@
 
     function closeReportSheet() {
       reportOverlayEl.classList.remove("open");
-      reportSheet.index = null;
+      reportSheet.machine = null;
     }
 
     // Reason pill taps: pick one and redraw.
@@ -1141,16 +1221,16 @@
     document.getElementById("report-cancel").addEventListener("click", closeReportSheet);
     reportOverlayEl.addEventListener("click", closeReportSheet);
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && reportSheet.index !== null) closeReportSheet();
+      if (event.key === "Escape" && reportSheet.machine !== null) closeReportSheet();
     });
 
     // "Report": save the machine as broken with the chosen reason.
     document.getElementById("report-go").addEventListener("click", function () {
-      const i = reportSheet.index;
+      const id = reportSheet.machine;
       const reason = reportSheet.reason;
-      if (i === null || !reason) return;           // nothing picked
+      if (id === null || !reason) return;           // nothing picked
       closeReportSheet();
-      writeMachine(currentBlock, i, {
+      writeMachine(currentBlock, id, {
         state: "broken",
         issue: reason,
         uid: auth.currentUser.uid,
@@ -1158,8 +1238,8 @@
       });
     });
 
-    function setSimple(block, i, state) {
-      writeMachine(block, i, {
+    function setSimple(blockId, id, state) {
+      writeMachine(blockId, id, {
         state: state,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
@@ -1168,10 +1248,10 @@
 
     // "Done, collected" on MY machine: mark it free AND free my
     // one-per-type slot, in the same update.
-    function setFreeAndClearSlot(block, i) {
+    function setFreeAndClearSlot(blockId, id) {
       const extra = {};
-      extra["active/" + auth.currentUser.uid + "/" + machineType(i)] = serverTimestamp();
-      writeMachine(block, i, {
+      extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
+      writeMachine(blockId, id, {
         state: "free",
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
@@ -1208,8 +1288,8 @@
     // ---- Button actions ----
 
     // One click listener on the whole list. Each button carries
-    // data-action (what to do) and data-index (which machine), or
-    // data-type (which waiting line to join/leave).
+    // data-action (what to do) and data-machine (which machine, like
+    // "w2"), or data-type (which waiting line to join/leave).
     document.getElementById("machines").addEventListener("click", function (event) {
       const btn = event.target.closest("button[data-action]");
       if (!btn) return;                           // click wasn't on an action button
@@ -1220,39 +1300,79 @@
       if (btn.dataset.action === "join") { joinQueue(btn.dataset.type); render(); return; }
       if (btn.dataset.action === "leave") { leaveQueue(btn.dataset.type); render(); return; }
 
-      const i = Number(btn.dataset.index);
-      const m = machineAt(currentBlock, i);
-      if (!m) return;                             // stale index, just ignore
+      const id = btn.dataset.machine;
+      const m = machineAt(currentBlock, id);
+      if (!m) return;                             // unknown machine, just ignore
 
-      if (btn.dataset.action === "start") openModal(i);
-      else if (btn.dataset.action === "done") setFreeAndClearSlot(currentBlock, i);
-      else if (btn.dataset.action === "report") openReportSheet(i);
+      if (btn.dataset.action === "start") openModal(id);
+      else if (btn.dataset.action === "done") setFreeAndClearSlot(currentBlock, id);
+      else if (btn.dataset.action === "report") openReportSheet(id);
       else if (btn.dataset.action === "fixed") {
-        if (confirm(m.name + " is fixed and free again?")) setSimple(currentBlock, i, "free");
+        if (confirm(m.name + " is fixed and free again?")) setSimple(currentBlock, id, "free");
       }
 
       render();
     });
 
-    // Tab clicks switch block and remember the choice for next time.
-    document.querySelectorAll(".tabs button").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        document.querySelector(".tabs .active").classList.remove("active");
-        btn.classList.add("active");
-        currentBlock = btn.dataset.block;
-        try { localStorage.setItem("laundryBlock", currentBlock); }
-        catch (e) { /* saving failed — choice lasts only this visit */ }
-        render();
-      });
+    // ---- Navigation: college switch + block tabs ----
+    const collegeRowEl = document.getElementById("college-row");
+    const blockTabsEl = document.getElementById("block-tabs");
+
+    // Remember which block I picked, for next time.
+    function rememberBlock() {
+      try { localStorage.setItem("laundryBlock", currentBlock); }
+      catch (e) { /* saving failed — choice lasts only this visit */ }
+    }
+
+    // Redraw both rows from the config and the current selection.
+    function renderNav() {
+      // College switch: one pill per college, same look as the sheet pills.
+      collegeRowEl.innerHTML = COLLEGES.map(function (c) {
+        return '<button class="pill' + (c.id === currentCollege ? " sel" : "") +
+               '" data-college="' + c.id + '" aria-pressed="' + (c.id === currentCollege) +
+               '">' + c.name + "</button>";
+      }).join("");
+
+      // Block tabs: only the selected college's blocks.
+      const college = COLLEGES.find(function (c) { return c.id === currentCollege; });
+      blockTabsEl.innerHTML = college.blocks.map(function (b) {
+        return '<button class="' + (b.id === currentBlock ? "active" : "") +
+               '" data-block="' + b.id + '">' + b.name + "</button>";
+      }).join("");
+    }
+
+    // Switch to a college: go to its remembered block (or its first).
+    function selectCollege(collegeId) {
+      if (collegeId === currentCollege) return;
+      const college = COLLEGES.find(function (c) { return c.id === collegeId; });
+      const target = lastBlockByCollege[collegeId] || college.blocks[0].id;
+      currentCollege = collegeId;
+      currentBlock = target;
+      rememberBlock();
+      renderNav();
+      render();
+    }
+
+    // College pill taps.
+    collegeRowEl.addEventListener("click", function (event) {
+      const pill = event.target.closest("button[data-college]");
+      if (!pill) return;
+      selectCollege(pill.dataset.college);
     });
 
-    // Show the starting block (from the link or storage) as the active tab.
-    (function markStartingTab() {
-      const tab = document.querySelector('.tabs button[data-block="' + currentBlock + '"]');
-      if (!tab) return;
-      document.querySelector(".tabs .active").classList.remove("active");
-      tab.classList.add("active");
-    })();
+    // Block tab taps switch block and remember the choice for next time.
+    blockTabsEl.addEventListener("click", function (event) {
+      const tab = event.target.closest("button[data-block]");
+      if (!tab || tab.dataset.block === currentBlock) return;
+      lastBlockByCollege[currentCollege] = tab.dataset.block;
+      currentBlock = tab.dataset.block;
+      rememberBlock();
+      renderNav();
+      render();
+    });
+
+    // Draw the college and block rows for the starting block.
+    renderNav();
 
     // ---- Sign in, then listen live ----
 

@@ -45,7 +45,7 @@ Redeploy: `firebase deploy --only hosting,database`
 
 ## Broken / open
 - IDEA (parked 2 Dec, user said not now): "Demo" tab as a pretend 4th block for testing/video/judges without touching real blocks.
-- OPEN: maybe add Dahlia blocks. User asking Thu 3 Dec: block names + washers/dryers per block.
+- Dahlia: D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d. Being added 2 Dec.
 - If `firebase deploy` says "Failed to get instance details", retry later or deploy `--only hosting`.
 - Blocks: Tualang 1, 2, 3 (data keys A/B/C).
 - API key was pasted in chat: rotate it.
