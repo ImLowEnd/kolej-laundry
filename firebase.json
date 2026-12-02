@@ -8,6 +8,8 @@
       "CLAUDE.md",
       "PROGRESS.md",
       "AI_TOOLS.md",
+      "README.md",
+      ".gitignore",
       ".claude/**",
       "vault/**",
       "evidence/**",

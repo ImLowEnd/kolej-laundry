@@ -1,0 +1,69 @@
+# Tualang Laundry
+
+Live washer and dryer status for the Tualang 1, 2 and 3 residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
+
+**Live:** https://laundry-hackaton-1.web.app
+
+## The problem
+
+Each Tualang block shares 3 washers and 1 dryer. You carry your basket down and every machine is running, with no idea which one finishes first. Finished laundry sits inside because the owner forgot, and broken machines stay broken until someone loads one by accident. There's no app or display for any of this.
+
+## What it does
+
+- A card for every machine: free, in use with time left, finished, or broken (with the reason).
+- Start a machine and pick the time and temperature. Washer: 30/45/60 min, Cold/Warm/Hot. Dryer: 45/60/90 min, Low/Medium/High.
+- Every phone shows the same countdown and updates within a second.
+- All busy? Tap "Notify me" to join the line. When a machine frees up, the first person gets 5 minutes to claim it, and everyone else sees it as reserved.
+- A warning 3 minutes before your own cycle ends.
+- Only the person who started a machine can mark it collected for the first 10 minutes after it finishes.
+- One running washer and one running dryer per person.
+- Each block has its own link (`?block=1`, `?block=2`, `?block=3`) for its QR code.
+
+Several of these came straight from a real user's feedback in the first days of testing.
+
+## How it works
+
+There are no sensors on the machines. When someone presses Start, the page saves the time the cycle will **end**, and every phone works out the time left by itself, corrected against Firebase's server clock. Nothing has to be updated every second.
+
+The waiting line has no server either: every phone runs the same rule on the same data, so they all agree whose turn it is.
+
+```
+phone (scans QR)
+  -> Firebase Hosting      this page
+  -> Firebase Auth         anonymous sign-in, a random ID per phone
+  -> Realtime Database     machines, waiting lines, usage counter
+                           checked by database.rules.json
+```
+
+## Built with
+
+- One `index.html`: HTML, CSS and plain JavaScript, no build step
+- Firebase Hosting, Realtime Database (Singapore) and anonymous auth, all on the free Spark plan
+
+## Safety and privacy
+
+- The only personal data is a nickname (up to 20 characters). No email, phone number or student ID.
+- `database.rules.json` checks every write on the server: valid values only, one change per phone every 10 seconds, you can only remove yourself from the line, and nobody else can take over your running machine.
+- Names are escaped before they're shown, so typed HTML does nothing.
+
+## Run it locally
+
+```
+python -m http.server 8080
+```
+
+Then open http://localhost:8080. It uses the live Firebase project, so changes you make are real.
+
+## Deploy
+
+```
+firebase deploy --only hosting,database
+```
+
+## How it was built
+
+ILMUcode was the main build tool and wrote the features. Claude Code was used alongside it for planning, the database security rules, reviewing and testing ILMUcode's code, and a few small fixes. Every piece of code not written by ILMUcode is listed in [AI_TOOLS.md](AI_TOOLS.md), with the reason.
+
+The project wasn't in git for the first day. The early commits were rebuilt from snapshots of `index.html` saved during development, each dated when the snapshot was taken. Everything after that is committed as it happens.
+
+Planning notes and a project map are in [`vault/`](vault/) (an Obsidian vault). Day-by-day progress is in [PROGRESS.md](PROGRESS.md).
