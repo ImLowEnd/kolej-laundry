@@ -27,4 +27,6 @@ Things I checked, and what happened:
 - queue with 3 people on two dryers: first two get one dryer each in join order, third waits, claiming removes you from the line
 - old block ids and machines a block doesn't have are refused
 
+- Demo block: short cycles, two washers at once allowed, usage counter not bumped, warning shows
+
 Still to do: a full test from a real phone on mobile data.

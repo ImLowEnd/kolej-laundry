@@ -310,6 +310,16 @@
       font-weight: 600;
     }
 
+    /* Practice-area notice box, shown above the cards in the DEMO block */
+    .demo-notice {
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-left: 8px solid var(--busy);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
     /* Waiting-line panels shown above the machine cards */
     .queue-panel {
       background: var(--paper);
@@ -521,7 +531,10 @@
         { id: "D1",  name: "Dahlia 1",  washers: 4, dryers: 2 },
         { id: "D2A", name: "Dahlia 2A", washers: 3, dryers: 1 },
         { id: "D2B", name: "Dahlia 2B", washers: 3, dryers: 2 },
-        { id: "D3",  name: "Dahlia 3",  washers: 3, dryers: 1 } ] }
+        { id: "D3",  name: "Dahlia 3",  washers: 3, dryers: 1 } ] },
+      // Practice area for testers: demo: true turns on the special behaviour.
+      { id: "demo", name: "Demo", blocks: [
+        { id: "DEMO", name: "Practice", washers: 3, dryers: 1, demo: true } ] }
     ];
 
     const min = 60 * 1000;
@@ -585,8 +598,26 @@
       { minutes: 60, label: "1 hour",     temp: "medium", tempLabel: "Medium" },
       { minutes: 90, label: "1 h 30 min", temp: "high",   tempLabel: "High" }
     ];
+    // Practice cycles for the DEMO block: same temperatures as the real
+    // machines, but the runs are only 1 / 2 / 5 minutes.
+    const DEMO_WASHER_CYCLES = [
+      { minutes: 1, label: "1 min", temp: "cold",  tempLabel: "Cold" },
+      { minutes: 2, label: "2 min", temp: "warm",  tempLabel: "Warm" },
+      { minutes: 5, label: "5 min", temp: "hot",   tempLabel: "Hot" }
+    ];
+    const DEMO_DRYER_CYCLES = [
+      { minutes: 1, label: "1 min", temp: "low",    tempLabel: "Low" },
+      { minutes: 2, label: "2 min", temp: "medium", tempLabel: "Medium" },
+      { minutes: 5, label: "5 min", temp: "high",   tempLabel: "High" }
+    ];
     // Defaults: 30 min Warm for washers, 45 min Medium for the dryer.
     const DEFAULT_PICK = { time: 0, temp: 1 };
+
+    // True when this block is the DEMO practice area.
+    function isDemo(blockId) {
+      const block = findBlock(blockId);
+      return !!(block && block.demo);
+    }
 
     const CLAIM_MS = 5 * 60 * 1000; // how long a free machine is held for you
 
@@ -969,15 +1000,18 @@
                            ". Get ready to collect.";
               if (!warnedSoon.has("soon" + block.id + id + m.endsAt)) {
                 warnedSoon.add("soon" + block.id + id + m.endsAt);
+                // In DEMO the block name in notifications reads "Practice".
+                const where = block.demo ? "Practice " + m.name : m.name + " in " + block.name;
                 notifyUser("Laundry almost done",
-                  m.name + " in " + block.name + " finishes in 3 minutes");
+                  where + " finishes in 3 minutes");
               }
             } else if (left <= 0) {
               // finished: alert once, then stop showing the banner
               if (!warnedSoon.has("end" + block.id + id + m.endsAt)) {
                 warnedSoon.add("end" + block.id + id + m.endsAt);
+                const where = block.demo ? "Practice " + m.name : m.name + " in " + block.name;
                 notifyUser("Laundry almost done",
-                  m.name + " is done. Please collect your laundry.");
+                  where + " is done. Please collect your laundry.");
               }
             }
           }
@@ -1021,7 +1055,13 @@
       removeExpiredEntry("dryer", dryerTurns);
 
       const block = findBlock(currentBlock);
+      // Practice-area notice: plain box, not the red error banner.
+      const demoNotice = block.demo
+        ? '<div class="demo-notice">Practice area – not a real laundry room. ' +
+          'Press anything you like. Cycles here are short so you can see every step.</div>'
+        : "";
       document.getElementById("machines").innerHTML =
+        demoNotice +
         queuePanelHTML("washer", washerTurns) +
         queuePanelHTML("dryer", dryerTurns) +
         allMachineIds(block).map(function (id) {
@@ -1080,7 +1120,11 @@
     const overlayEl = document.getElementById("modal-overlay");
 
     // The choice list for whichever machine the sheet is open for.
+    // The DEMO practice block gets its short cycles.
     function modalCycles() {
+      if (isDemo(currentBlock)) {
+        return machineType(modal.machine) === "dryer" ? DEMO_DRYER_CYCLES : DEMO_WASHER_CYCLES;
+      }
       return machineType(modal.machine) === "dryer" ? DRYER_CYCLES : WASHER_CYCLES;
     }
 
@@ -1103,8 +1147,9 @@
     function openModal(id) {
       // One washer + one dryer per person: if my slot of this type is
       // still running, the Start sheet won't even open.
+      // (Not checked in the DEMO practice block — press anything there.)
       const type = machineType(id);
-      if (myActive && myActive[type] && myActive[type] > serverNow()) {
+      if (!isDemo(currentBlock) && myActive && myActive[type] && myActive[type] > serverNow()) {
         showBanner("You already have a " + type + " running");
         return;
       }
@@ -1158,12 +1203,17 @@
       // Starting also drops me from the waiting line, fills my "one
       // running machine of this type" slot, and counts today's usage —
       // all in the SAME update (so they can never disagree).
+      // The DEMO practice block skips the active slot and the counter:
+      // it is not a real machine, so it counts for nobody.
       const type = machineType(id);
       const uid = auth.currentUser.uid;
       const extra = {};
+      const demo = isDemo(currentBlock);
       extra["queues/" + currentBlock + "/" + type + "/" + uid] = null;
-      extra["active/" + uid + "/" + type] = endsAt;
-      extra["stats/" + statsKey() + "/starts"] = increment(1);
+      if (!demo) {
+        extra["active/" + uid + "/" + type] = endsAt;
+        extra["stats/" + statsKey() + "/starts"] = increment(1);
+      }
       writeMachine(currentBlock, id, {
         state: "busy",
         endsAt: endsAt,
@@ -1247,10 +1297,13 @@
     }
 
     // "Done, collected" on MY machine: mark it free AND free my
-    // one-per-type slot, in the same update.
+    // one-per-type slot, in the same update. (No slot in the DEMO
+    // practice block, because starts there never fill one.)
     function setFreeAndClearSlot(blockId, id) {
       const extra = {};
-      extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
+      if (!isDemo(blockId)) {
+        extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
+      }
       writeMachine(blockId, id, {
         state: "free",
         uid: auth.currentUser.uid,
@@ -1270,7 +1323,10 @@
         joinedAt: serverTimestamp()
       };
       changes["actions/" + uid] = serverTimestamp();
-      changes["stats/" + statsKey() + "/joins"] = increment(1);
+      // The counter only counts real blocks, not the DEMO practice one.
+      if (!isDemo(currentBlock)) {
+        changes["stats/" + statsKey() + "/joins"] = increment(1);
+      }
       update(ref(db), changes).catch(function () {
         showBanner("Too fast - wait 10 seconds and try again");
       });

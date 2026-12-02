@@ -12,6 +12,9 @@
 
 Replace `XX` with the block: `T1`, `T2`, `T3`, `D1`, `D2A`, `D2B`, `D3`.
 
+Practice area (no real machines, short 1/2/5-minute cycles, press anything): https://laundry-hackaton-1.web.app/?block=DEMO
+Use it to try the waiting line with friends and for the demo video. Real-block use during real laundry is the stronger proof for judging.
+
 ## What to ask them to try (only with their real laundry)
 1. Open the link in the laundry room and check the cards match the real machines.
 2. Press Start on the machine they actually use, pick time and temperature.
