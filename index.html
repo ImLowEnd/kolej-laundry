@@ -176,6 +176,16 @@
       padding: 8px 16px;
     }
 
+    /* "Your machine finishes soon" banner: accent colour, not an error */
+    #soon-banner {
+      display: none;
+      background: var(--accent);
+      color: var(--on-accent);
+      text-align: center;
+      font-weight: 600;
+      padding: 8px 16px;
+    }
+
     /* Block tabs */
     .tabs {
       display: flex;
@@ -214,6 +224,11 @@
     .card.busy   { border-left-color: var(--busy); }
     .card.done   { border-left-color: var(--done); }
     .card.broken { border-left-color: var(--broken); opacity: 0.75; }
+    /* my machine finishing in <= 3 min: thicker accent outline, no animation */
+    .card.soon   {
+      border: 3px solid var(--accent);
+      border-left: 8px solid var(--busy);
+    }
 
     .top { display: flex; justify-content: space-between; align-items: center; }
     .name { font-size: 1.15rem; font-weight: 700; }
@@ -327,6 +342,24 @@
     /* The sheet sits right after the overlay in the HTML, so "+" shows
        it only while the overlay has the .open class. */
     #modal-overlay.open + #modal-sheet { display: block; }
+    #report-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 10; }
+    #report-overlay.open { display: block; }
+    /* Bottom sheet for broken reasons, same pattern as the Start sheet */
+    #report-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--paper);
+      color: var(--text);
+      border-radius: 8px 8px 0 0;
+      padding: 16px;
+      z-index: 11;
+      display: none;
+    }
+    #report-overlay.open + #report-sheet { display: block; }
     #modal-title { margin: 0 0 12px; font-size: 1.15rem; font-weight: 700; }
     .modal-label {
       margin: 12px 0 8px;
@@ -356,6 +389,13 @@
       background: color-mix(in srgb, var(--accent) 15%, transparent);
       font-weight: 700;
     }
+    /* Report button in the broken sheet: secondary style, danger text */
+    #report-go {
+      background: transparent;
+      border: 1.5px solid var(--line);
+      color: var(--danger);
+    }
+    #report-go:disabled { opacity: 0.5; cursor: default; }
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
 
     /* footer aligned with main's column, same width + side padding */
@@ -371,6 +411,7 @@
 </head>
 <body>
   <div id="banner"></div>
+  <div id="soon-banner"></div>
 
   <header>
     <!-- Title left, theme toggle right (flex handles the layout). -->
@@ -416,13 +457,27 @@
     </div>
   </div>
 
-  <footer>Washer 30/45/60 min · Dryer 45/60/90 min</footer>
+  <!-- Broken-reason sheet: same bottom-sheet pattern, separate ids. -->
+  <div id="report-overlay"></div>
+  <div id="report-sheet" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <h2 id="report-title">What's wrong?</h2>
+    <div class="pill-row" id="report-pills"></div>
+    <div class="modal-actions">
+      <button id="report-cancel">Cancel</button>
+      <button id="report-go" disabled>Report</button>
+    </div>
+  </div>
+
+  <footer>
+    Washer 30/45/60 min · Dryer 45/60/90 min
+    <div id="stats-line"></div>
+  </footer>
 
   <script type="module">
     // Firebase loaded from the official CDN — no npm, no build step.
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getDatabase, ref, onValue, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, update, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // Firebase project config (public, safe to embed).
     const firebaseConfig = {
@@ -443,6 +498,11 @@
     const MACHINE_NAMES = ["Washer 1", "Washer 2", "Washer 3", "Dryer 1"];
     const min = 60 * 1000;
 
+    // The type of machine i: washers are 0-2, machine 3 is the dryer.
+    function machineType(i) {
+      return i === 3 ? "dryer" : "washer";
+    }
+
     // Cycle choices shown in the Start sheet. minutes and label build the
     // timer and the "Hot · 45 min" line; temp values are stored in the DB.
     const WASHER_CYCLES = [
@@ -460,9 +520,30 @@
 
     const CLAIM_MS = 5 * 60 * 1000; // how long a free machine is held for you
 
-    let currentBlock = "A";
+    // Which block to show: ?block= in the link wins, then the saved
+    // choice, then A. "1/2/3" in a link mean the same as "A/B/C".
+    function startingBlock() {
+      try {
+        const q = new URLSearchParams(location.search).get("block");
+        if (q) {
+          const map = { "1": "A", "2": "B", "3": "C" };
+          const up = q.toUpperCase();
+          if (up === "A" || up === "B" || up === "C") return up;
+          if (map[up]) return map[up];
+        }
+      } catch (e) { /* bad URL — fall through to the saved block */ }
+      try {
+        const saved = localStorage.getItem("laundryBlock");
+        if (saved === "A" || saved === "B" || saved === "C") return saved;
+      } catch (e) { /* storage blocked — use the default */ }
+      return "A";
+    }
+
+    let currentBlock = startingBlock();
     let blocksData = null;   // latest snapshot of /blocks (null = still loading)
     let queuesData = null;   // latest snapshot of /queues (null = still loading)
+    let myActive = null;     // my running-machine slots: { washer, dryer }
+    let statsData = null;    // latest snapshot of /stats (null = still loading)
     let clockOffset = 0;     // serverTimeOffset: server clock minus our clock
 
     // The "true" time, as the server sees it. All comparisons with endsAt
@@ -537,6 +618,8 @@
         endsAt: saved ? saved.endsAt : 0,
         by: saved ? saved.by : null,
         temp: saved ? saved.temp : null,
+        uid: saved ? saved.uid : null,
+        issue: saved ? saved.issue : null,
         updatedAt: saved ? saved.updatedAt : 0
       };
     }
@@ -621,6 +704,12 @@
       low: "Low", medium: "Medium", high: "High"
     };
 
+    // Broken reasons: value stored in the DB -> text shown on the card.
+    const BROKEN_LABELS = {
+      "no-start": "Won't start", "no-drain": "Won't drain",
+      "door": "Door stuck", "other": "Other"
+    };
+
     // The "Hot · 45 min" line for a busy card. The duration comes from
     // endsAt - updatedAt (when the cycle was started). Old data without
     // a temp just gets "" and the line is left out.
@@ -646,6 +735,7 @@
     // for someone: { by, deadline, mine }.
     function cardHTML(m, i, hold) {
       const state = displayState(m);
+      const me = auth.currentUser ? auth.currentUser.uid : null;
 
       let badge, info, buttons = "";
       if (state === "free") {
@@ -671,15 +761,28 @@
       } else if (state === "done") {
         badge = "Finished";
         info = "Waiting for " + escapeHTML(m.by) + " to collect";
-        buttons += '<button class="btn-done" data-index="' + i + '" data-action="done">Done, collected</button>';
+        // Only the owner may collect during the first 10 minutes.
+        // After that anyone can (the laundry needs to keep moving).
+        const ownerPickupAt = m.endsAt + 10 * min;
+        if (m.uid === me || serverNow() >= ownerPickupAt) {
+          buttons += '<button class="btn-done" data-index="' + i + '" data-action="done">Done, collected</button>';
+        } else {
+          // someone else's machine: show how long until anyone may collect
+          buttons += '<span class="reserved">Only ' + escapeHTML(m.by) + ' can mark collected for ' +
+                     formatTime(ownerPickupAt - serverNow()) + '</span>';
+        }
       } else {
         badge = "Broken";
-        info = "Reported out of order";
+        info = BROKEN_LABELS[m.issue] ? "Reported: " + BROKEN_LABELS[m.issue] : "Reported out of order";
         buttons += '<button class="btn-fixed" data-index="' + i + '" data-action="fixed">Fixed</button>';
       }
       if (state !== "broken") buttons += '<button class="btn-report" data-index="' + i + '" data-action="report">Report broken</button>';
 
-      return '<div class="card ' + state + '">' +
+      // my own machine finishing soon: thicker accent outline
+      const soon = state === "busy" && m.uid === me &&
+                   m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow();
+
+      return '<div class="card ' + state + (soon ? " soon" : "") + '">' +
                '<div class="top"><span class="name">' + m.name + '</span>' +
                '<span class="badge">' + badge + '</span></div>' +
                '<div class="info">' + info + '</div>' +
@@ -753,6 +856,79 @@
       }).length;
     }
 
+    // ---- "Finishing soon" warnings for MY running machines ----
+    // Fires at most once per cycle: once in the last 3 minutes, once
+    // at the end. The key block+i+endsAt identifies one cycle.
+    const warnedSoon = new Set();
+
+    // Vibrate + system notification, best effort: any failure is ignored.
+    function notifyUser(title, body) {
+      try {
+        navigator.vibrate && navigator.vibrate(200);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(title, { body: body, icon: "/favicon.svg" });
+        }
+      } catch (e) { /* notifications can throw — never break the page */ }
+    }
+
+    // Called on every render: updates the accent banner and fires alerts.
+    // Checks every block, so I still get warned while looking at another tab.
+    function updateSoonWarnings() {
+      const me = auth.currentUser ? auth.currentUser.uid : null;
+      const el = document.getElementById("soon-banner");
+      let bannerText = "";
+
+      if (me && blocksData) {
+        for (const block of ["A", "B", "C"]) {
+          for (let i = 0; i < MACHINE_NAMES.length; i++) {
+            const m = machineAt(block, i);
+            if (m.state !== "busy" || m.uid !== me) continue;   // only my machines
+            const left = m.endsAt - serverNow();
+
+            if (left > 0 && left <= 3 * min) {
+              bannerText = "Your " + m.name + " finishes in " + formatTime(left) +
+                           ". Get ready to collect.";
+              if (!warnedSoon.has("soon" + block + i + m.endsAt)) {
+                warnedSoon.add("soon" + block + i + m.endsAt);
+                notifyUser("Laundry almost done",
+                  m.name + " in Tualang " + (block === "A" ? "1" :
+                    block === "B" ? "2" : "3") + " finishes in 3 minutes");
+              }
+            } else if (left <= 0) {
+              // finished: alert once, then stop showing the banner
+              if (!warnedSoon.has("end" + block + i + m.endsAt)) {
+                warnedSoon.add("end" + block + i + m.endsAt);
+                notifyUser("Laundry almost done",
+                  m.name + " is done. Please collect your laundry.");
+              }
+            }
+          }
+        }
+      }
+
+      if (bannerText) {
+        el.textContent = bannerText;
+        el.style.display = "block";
+      } else {
+        el.style.display = "none";
+      }
+    }
+
+    // ---- Usage counter (E) ----
+    // Today's date in Malaysia time (UTC+8), like "2026-12-02".
+    function statsKey() {
+      return new Date(serverNow() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+
+    // Update the "<n> cycles started today" line in the footer.
+    function updateStatsLine() {
+      const line = document.getElementById("stats-line");
+      if (!line) return;
+      const saved = statsData && statsData[statsKey()];
+      const starts = saved ? (saved.starts || 0) : 0;
+      line.textContent = starts > 0 ? starts + " cycles started today" : "";
+    }
+
     function render() {
       if (!blocksData) return;   // still waiting for the first snapshot
 
@@ -771,6 +947,9 @@
           const hold = (i === 3 ? dryerTurns : washerTurns).assignments[i];
           return cardHTML(machineAt(currentBlock, i), i, hold);
         }).join("");
+
+      updateSoonWarnings();
+      updateStatsLine();
     }
 
     // If my entry's turn has fully expired, quietly remove it from the
@@ -840,6 +1019,13 @@
     }
 
     function openModal(i) {
+      // One washer + one dryer per person: if my slot of this type is
+      // still running, the Start sheet won't even open.
+      const type = machineType(i);
+      if (myActive && myActive[type] && myActive[type] > serverNow()) {
+        showBanner("You already have a " + type + " running");
+        return;
+      }
       modal.index = i;
       modal.time = DEFAULT_PICK.time;   // reset to the defaults each time
       modal.temp = DEFAULT_PICK.temp;
@@ -876,21 +1062,96 @@
       const cycle = modalCycles()[modal.time];
       closeModal();
 
+      // Ask for notification permission only from this tap, never on load.
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+
       const name = getName();
       if (!name) return;                            // cancelled or empty
-      // Starting also drops me from the waiting line for this type,
-      // in the SAME update (so the two can never disagree).
-      const queuePath = "queues/" + currentBlock + "/" + (i === 3 ? "dryer" : "washer") + "/" + auth.currentUser.uid;
+
+      const endsAt = serverNow() + cycle.minutes * min;
+      // Starting also drops me from the waiting line, fills my "one
+      // running machine of this type" slot, and counts today's usage —
+      // all in the SAME update (so they can never disagree).
+      const type = machineType(i);
+      const uid = auth.currentUser.uid;
       const extra = {};
-      extra[queuePath] = null;
+      extra["queues/" + currentBlock + "/" + type + "/" + uid] = null;
+      extra["active/" + uid + "/" + type] = endsAt;
+      extra["stats/" + statsKey() + "/starts"] = increment(1);
       writeMachine(currentBlock, i, {
         state: "busy",
-        endsAt: serverNow() + cycle.minutes * min,
+        endsAt: endsAt,
         temp: cycle.temp,
         by: name,
-        uid: auth.currentUser.uid,
+        uid: uid,
         updatedAt: serverTimestamp()
       }, extra);
+    });
+
+    // ---- Broken-reason sheet ("What's wrong with it?") ----
+    // Same bottom-sheet pattern as the Start sheet, separate ids.
+    const REASON_OPTIONS = [
+      { value: "no-start", label: "Won't start" },
+      { value: "no-drain", label: "Won't drain" },
+      { value: "door",     label: "Door stuck" },
+      { value: "other",    label: "Other" }
+    ];
+    let reportSheet = { index: null, reason: null };   // reason = value or null
+    const reportSheetEl = document.getElementById("report-sheet");
+    const reportOverlayEl = document.getElementById("report-overlay");
+
+    // Redraw the reason pills; Report stays disabled until one is picked.
+    function renderReasonPills() {
+      document.getElementById("report-title").textContent =
+        "What's wrong with " + MACHINE_NAMES[reportSheet.index] + "?";
+      document.getElementById("report-pills").innerHTML = REASON_OPTIONS.map(function (opt) {
+        const sel = opt.value === reportSheet.reason;
+        return '<button class="pill' + (sel ? " sel" : "") + '" data-reason="' + opt.value +
+               '" aria-pressed="' + sel + '">' + opt.label + "</button>";
+      }).join("");
+      document.getElementById("report-go").disabled = reportSheet.reason === null;
+    }
+
+    function openReportSheet(i) {
+      reportSheet.index = i;
+      reportSheet.reason = null;    // nothing selected yet
+      renderReasonPills();
+      reportOverlayEl.classList.add("open");
+    }
+
+    function closeReportSheet() {
+      reportOverlayEl.classList.remove("open");
+      reportSheet.index = null;
+    }
+
+    // Reason pill taps: pick one and redraw.
+    reportSheetEl.addEventListener("click", function (event) {
+      const pill = event.target.closest("button[data-reason]");
+      if (!pill) return;
+      reportSheet.reason = pill.dataset.reason;
+      renderReasonPills();
+    });
+
+    document.getElementById("report-cancel").addEventListener("click", closeReportSheet);
+    reportOverlayEl.addEventListener("click", closeReportSheet);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && reportSheet.index !== null) closeReportSheet();
+    });
+
+    // "Report": save the machine as broken with the chosen reason.
+    document.getElementById("report-go").addEventListener("click", function () {
+      const i = reportSheet.index;
+      const reason = reportSheet.reason;
+      if (i === null || !reason) return;           // nothing picked
+      closeReportSheet();
+      writeMachine(currentBlock, i, {
+        state: "broken",
+        issue: reason,
+        uid: auth.currentUser.uid,
+        updatedAt: serverTimestamp()
+      });
     });
 
     function setSimple(block, i, state) {
@@ -899,6 +1160,18 @@
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
       });
+    }
+
+    // "Done, collected" on MY machine: mark it free AND free my
+    // one-per-type slot, in the same update.
+    function setFreeAndClearSlot(block, i) {
+      const extra = {};
+      extra["active/" + auth.currentUser.uid + "/" + machineType(i)] = serverTimestamp();
+      writeMachine(block, i, {
+        state: "free",
+        uid: auth.currentUser.uid,
+        updatedAt: serverTimestamp()
+      }, extra);
     }
 
     // Join a waiting line. The rules demand the actions stamp (rate
@@ -913,6 +1186,7 @@
         joinedAt: serverTimestamp()
       };
       changes["actions/" + uid] = serverTimestamp();
+      changes["stats/" + statsKey() + "/joins"] = increment(1);
       update(ref(db), changes).catch(function () {
         showBanner("Too fast - wait 10 seconds and try again");
       });
@@ -947,10 +1221,8 @@
       if (!m) return;                             // stale index, just ignore
 
       if (btn.dataset.action === "start") openModal(i);
-      else if (btn.dataset.action === "done") setSimple(currentBlock, i, "free");
-      else if (btn.dataset.action === "report") {
-        if (confirm("Mark " + m.name + " as broken?")) setSimple(currentBlock, i, "broken");
-      }
+      else if (btn.dataset.action === "done") setFreeAndClearSlot(currentBlock, i);
+      else if (btn.dataset.action === "report") openReportSheet(i);
       else if (btn.dataset.action === "fixed") {
         if (confirm(m.name + " is fixed and free again?")) setSimple(currentBlock, i, "free");
       }
@@ -958,15 +1230,25 @@
       render();
     });
 
-    // Tab clicks switch block
+    // Tab clicks switch block and remember the choice for next time.
     document.querySelectorAll(".tabs button").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelector(".tabs .active").classList.remove("active");
         btn.classList.add("active");
         currentBlock = btn.dataset.block;
+        try { localStorage.setItem("laundryBlock", currentBlock); }
+        catch (e) { /* saving failed — choice lasts only this visit */ }
         render();
       });
     });
+
+    // Show the starting block (from the link or storage) as the active tab.
+    (function markStartingTab() {
+      const tab = document.querySelector('.tabs button[data-block="' + currentBlock + '"]');
+      if (!tab) return;
+      document.querySelector(".tabs .active").classList.remove("active");
+      tab.classList.add("active");
+    })();
 
     // ---- Sign in, then listen live ----
 
@@ -994,6 +1276,20 @@
       }, function () {
         showBanner("Can't load waiting lines.");
       });
+      // My running-machine slots ({ washer, dryer }), for the
+      // one-per-type check when starting a machine.
+      onValue(ref(db, "active/" + user.uid), function (snap) {
+        myActive = snap.val() || {};
+        render();
+      }, function () {
+        showBanner("Can't load your machines.");
+      });
+      // Today's usage counter, shown in the footer (nice-to-have:
+      // a read error is just ignored).
+      onValue(ref(db, "stats/" + statsKey()), function (snap) {
+        statsData = snap.val() ? { [statsKey()]: snap.val() } : null;
+        render();
+      }, function () {});
     });
 
     setInterval(render, 1000); // refresh timers every second
