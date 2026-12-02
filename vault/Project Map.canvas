@@ -1,0 +1,309 @@
+{
+ "nodes": [
+  {
+   "id": "title",
+   "type": "text",
+   "text": "# Tualang Laundry Status\nLive washer & dryer status + waiting line\n**https://laundry-hackaton-1.web.app**",
+   "x": -200,
+   "y": -420,
+   "width": 520,
+   "height": 140,
+   "color": "4"
+  },
+  {
+   "id": "gs",
+   "type": "group",
+   "label": "Story",
+   "x": -760,
+   "y": -220,
+   "width": 320,
+   "height": 560,
+   "color": "6"
+  },
+  {
+   "id": "prob",
+   "type": "file",
+   "file": "Problem.md",
+   "x": -730,
+   "y": -180,
+   "width": 260,
+   "height": 140,
+   "color": "1"
+  },
+  {
+   "id": "sol",
+   "type": "file",
+   "file": "Solution.md",
+   "x": -730,
+   "y": 0,
+   "width": 260,
+   "height": 140,
+   "color": "4"
+  },
+  {
+   "id": "demo",
+   "type": "file",
+   "file": "Demo Script.md",
+   "x": -730,
+   "y": 180,
+   "width": 260,
+   "height": 140,
+   "color": "5"
+  },
+  {
+   "id": "gf",
+   "type": "group",
+   "label": "Features",
+   "x": -380,
+   "y": -220,
+   "width": 620,
+   "height": 560,
+   "color": "4"
+  },
+  {
+   "id": "cards",
+   "type": "file",
+   "file": "Features/Machine Status Cards.md",
+   "x": -350,
+   "y": -180,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "timers",
+   "type": "file",
+   "file": "Features/Timers Without Sensors.md",
+   "x": -60,
+   "y": -180,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "modes",
+   "type": "file",
+   "file": "Features/Cycle Modes and Temperature.md",
+   "x": -350,
+   "y": -30,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "queue",
+   "type": "file",
+   "file": "Features/Waiting Line.md",
+   "x": -60,
+   "y": -30,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "dark",
+   "type": "file",
+   "file": "Features/Dark Mode.md",
+   "x": -350,
+   "y": 120,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "qr",
+   "type": "file",
+   "file": "Features/QR Code Entry.md",
+   "x": -60,
+   "y": 120,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "gt",
+   "type": "group",
+   "label": "How it's built",
+   "x": 300,
+   "y": -220,
+   "width": 620,
+   "height": 560,
+   "color": "3"
+  },
+  {
+   "id": "arch",
+   "type": "file",
+   "file": "Tech/Architecture.md",
+   "x": 330,
+   "y": -180,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "data",
+   "type": "file",
+   "file": "Tech/Data Model.md",
+   "x": 620,
+   "y": -180,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "rules",
+   "type": "file",
+   "file": "Tech/Security Rules.md",
+   "x": 330,
+   "y": -30,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "abuse",
+   "type": "file",
+   "file": "Tech/Abuse Protection.md",
+   "x": 620,
+   "y": -30,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "priv",
+   "type": "file",
+   "file": "Tech/Privacy.md",
+   "x": 330,
+   "y": 120,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "cost",
+   "type": "file",
+   "file": "Tech/Tech Stack and Cost.md",
+   "x": 620,
+   "y": 120,
+   "width": 260,
+   "height": 120
+  },
+  {
+   "id": "gp",
+   "type": "group",
+   "label": "How we worked",
+   "x": -380,
+   "y": 400,
+   "width": 1300,
+   "height": 200,
+   "color": "2"
+  },
+  {
+   "id": "time",
+   "type": "file",
+   "file": "Process/Timeline.md",
+   "x": -350,
+   "y": 440,
+   "width": 280,
+   "height": 120
+  },
+  {
+   "id": "ai",
+   "type": "file",
+   "file": "Process/AI Workflow.md",
+   "x": -50,
+   "y": 440,
+   "width": 280,
+   "height": 120
+  },
+  {
+   "id": "test",
+   "type": "file",
+   "file": "Process/Testing Log.md",
+   "x": 250,
+   "y": 440,
+   "width": 280,
+   "height": 120
+  },
+  {
+   "id": "risk",
+   "type": "file",
+   "file": "Process/Risks.md",
+   "x": 550,
+   "y": 440,
+   "width": 160,
+   "height": 120
+  },
+  {
+   "id": "fut",
+   "type": "file",
+   "file": "Process/Future Work.md",
+   "x": 730,
+   "y": 440,
+   "width": 170,
+   "height": 120
+  }
+ ],
+ "edges": [
+  {
+   "id": "prob-sol",
+   "fromNode": "prob",
+   "toNode": "sol",
+   "label": "solved by"
+  },
+  {
+   "id": "sol-demo",
+   "fromNode": "sol",
+   "toNode": "demo",
+   "label": "shown in"
+  },
+  {
+   "id": "sol-cards",
+   "fromNode": "sol",
+   "toNode": "cards"
+  },
+  {
+   "id": "cards-timers",
+   "fromNode": "cards",
+   "toNode": "timers"
+  },
+  {
+   "id": "timers-modes",
+   "fromNode": "timers",
+   "toNode": "modes"
+  },
+  {
+   "id": "cards-queue",
+   "fromNode": "cards",
+   "toNode": "queue"
+  },
+  {
+   "id": "queue-data",
+   "fromNode": "queue",
+   "toNode": "data",
+   "label": "stored in"
+  },
+  {
+   "id": "arch-data",
+   "fromNode": "arch",
+   "toNode": "data"
+  },
+  {
+   "id": "data-rules",
+   "fromNode": "data",
+   "toNode": "rules",
+   "label": "guarded by"
+  },
+  {
+   "id": "rules-abuse",
+   "fromNode": "rules",
+   "toNode": "abuse"
+  },
+  {
+   "id": "ai-test",
+   "fromNode": "ai",
+   "toNode": "test",
+   "label": "verified by"
+  },
+  {
+   "id": "rules-test",
+   "fromNode": "rules",
+   "toNode": "test"
+  },
+  {
+   "id": "qr-sol",
+   "fromNode": "qr",
+   "toNode": "sol"
+  }
+ ]
+}

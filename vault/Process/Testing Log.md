@@ -1,0 +1,26 @@
+# Testing log
+
+Things I checked, and what happened:
+
+- Start, Done, Report broken and Fixed all work
+- a name with HTML tags in it shows as plain text
+- a second tab updates live
+- tapping twice within 10 seconds shows "Too fast"
+- reading or writing without signing in is refused
+- a 2-hour cycle, an extra field and a made-up block are all refused
+- joining the line, being #1, the claim message and leaving the line on Start all work
+- a second user sees "Reserved for" on a held machine
+- the dryer on 1 h 30 min, High works
+- the live link, 404 page, robots.txt, sitemap, icon and preview image all load
+- badge text contrast is at least 7:1 in both themes
+- no errors in the browser console
+
+- one running washer per person: second Start shows "You already have a washer running"
+- someone else can't free, restart or take over a running machine, but can report it broken
+- a broken reason that isn't on the list is refused
+- the usage counter can't be bumped by more than 1
+- 3-minute warning banner shows and hides on time
+- the owner's Done frees their slot so they can start again
+- found and fixed: the saved temperature was following the time choice
+
+Still to do: a full test from a real phone on mobile data.

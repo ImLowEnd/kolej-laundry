@@ -1,0 +1,13 @@
+# Tualang Laundry Status
+
+> Live status board and waiting line for the washing machines and dryers in the Tualang 1, 2 and 3 residence blocks. Opened from a QR code on the laundry room wall.
+
+- Each block has 3 washers and 1 dryer. Cards show Free, In use (time left), Finished (waiting to be collected) or Broken.
+- Starting a machine: pick time (washer 30/45/60 min, dryer 45/60/90 min) and temperature. No sensors: the app stores the end time and every phone counts down from it.
+- Waiting line: when all machines are busy, tap "Notify me". When one frees up, the first person in line has 5 minutes to claim it.
+- Privacy: only a first name or nickname is stored. No accounts, no email, no tracking.
+- Abuse protection: anonymous sign-in per device, one change per 10 seconds, all writes validated by database rules.
+- Built with plain HTML/CSS/JavaScript and Firebase (free Spark plan) for the ILMUcode "Jom Bina" challenge.
+
+## Pages
+- [Live app](https://laundry-hackaton-1.web.app/)

@@ -1,0 +1,16 @@
+# Local tooling
+.claude/
+.firebase/
+firebase-debug.log
+*.log
+
+# Personal data: only publish after the person agrees (T&C 16.1)
+evidence/
+
+# Obsidian per-device state
+vault/.obsidian/workspace*
+vault/.obsidian/cache
+
+# OS junk
+Thumbs.db
+.DS_Store

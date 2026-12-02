@@ -1,0 +1,21 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "database.rules.json",
+      ".firebaserc",
+      "CLAUDE.md",
+      "PROGRESS.md",
+      "AI_TOOLS.md",
+      ".claude/**",
+      "vault/**",
+      "evidence/**",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "database": {
+    "rules": "database.rules.json"
+  }
+}

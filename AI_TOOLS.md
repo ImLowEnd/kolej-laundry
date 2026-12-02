@@ -1,0 +1,30 @@
+# Where we used a tool other than ILMUcode
+
+ILMUcode is the main build tool. This log lists every piece of **code** written by another AI tool (Claude Code), with what we were trying to do and why ILMUcode wasn't used for it at the time. Planning, README, demo script and notes are non-code work and not listed.
+
+## ILMUcode wrote (main features)
+- Working buttons: Start, Done, Report broken, Fixed, name prompt, HTML escaping.
+- Firebase connection: anonymous sign-in, live data, server clock, multi-path writes, error banner.
+- Dark mode with toggle.
+- Waiting line: join/leave, turn logic, 5-minute claim, "Reserved for", auto-remove expired entry.
+- Cycle modes and temperature picker.
+- Design cleanup (one button style, segmented options, left-aligned header, 3-colour palette).
+
+## Claude Code wrote (and why)
+| Date | Code | What we were trying to do | Why not ILMUcode at the time |
+|---|---|---|---|
+| 2 Dec | First static `index.html` with fake data | Get a visible starting page in minutes | ILMUcode's command-line tool wasn't working yet (sign-in failed with "fetch failed"; fixed later with an API key config) |
+| 2 Dec | `database.rules.json` (security rules), incl. queue and temperature rules | Rate limit, validation, anti-prank | Security-critical; written by the reviewing tool so rules and client code were checked independently |
+| 2 Dec | Fix: subscribe to database only once | Bug found in review of ILMUcode's Firebase code | One-line fix during review; faster than a new ILMUcode run |
+| 2 Dec | Fix: show error instead of endless "Loading..." | Same review | Same |
+| 2 Dec | Fix: ignore queue entries older than 3 h | Stale entries would hold machines forever | Same |
+| 2 Dec | Fix: hide the cycle picker when closed (CSS) | Picker panel was always visible on screen | Same |
+| 2 Dec | `<head>` meta/OG/canonical/JSON-LD tags | Link previews, search, polish | ILMUcode was busy editing `index.html`; avoided two tools editing one file |
+| 2 Dec | `404.html`, `robots.txt`, `sitemap.xml`, `llms.txt`, `favicon.svg`, `og.png` (Python/Pillow) | Site polish basics | Done in parallel while ILMUcode built the queue |
+| 2 Dec | Rules for owner-only pick-up, one-machine limit, broken reasons, usage counter, and the read rule for your own limit slot | Enforce Hilmi's suggestions on the server so they can't be bypassed | Security-critical; rules kept with the reviewing tool, as before. ILMUcode wrote all the matching page code |
+| 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
+
+## Notes for YTL AI Labs feedback
+- The ILMUcode CLI bundled with the desktop app couldn't sign in from a terminal (`login` → `fetch failed`). Workaround: `~/.ilmu/cli/config.json` with an ILMU API key and the `https://api.ilmu.ai/anthropic` endpoint.
+- `--max-turns` placed before `-p` made the CLI print help instead of running.
+- Unclear whether API-key usage counts against the desktop plan's token balance.
