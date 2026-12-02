@@ -9,6 +9,7 @@
       "PROGRESS.md",
       "AI_TOOLS.md",
       "README.md",
+      "TESTER_KIT.md",
       ".gitignore",
       ".claude/**",
       "vault/**",
