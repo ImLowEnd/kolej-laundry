@@ -19,7 +19,7 @@ Each Tualang block shares 3 washers and 1 dryer. You carry your basket down and 
 - One running washer and one running dryer per person.
 - Each block has its own link (`?block=1`, `?block=2`, `?block=3`) for its QR code.
 
-Several of these came straight from a real user's feedback in the first days of testing.
+Several of these came from suggestions gathered while testing in Tualang during build week.
 
 ## How it works
 

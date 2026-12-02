@@ -14,10 +14,10 @@ Redeploy: `firebase deploy --only hosting,database`
 - 2 Dec: SEO/polish: meta desc, OG image, canonical, favicon, JSON-LD, custom 404, robots.txt, sitemap.xml, llms.txt. Zero console errors. DEPLOYED.
 - 2 Dec: Design cleanup by ILMU (left header, SVG theme icon, one button style, segmented options, 3-colour palette). Light badge contrast fixed by ILMU (now >= 7:1). DEPLOYED.
 - 2 Dec: Obsidian vault in `vault/` (open as vault; `Project Map.canvas` for presenting). `AI_TOOLS.md` logs all non-ILMU code.
-- 2 Dec: First real user seen on live site ("Hilmi", Tualang 1). Ask them for a quote/screenshot.
-- 2 Dec: Built from Hilmi's feedback (real user): owner-only pick-up for 10 min, 3-min warning (banner, vibrate, notification), 1 running washer + 1 dryer per person, broken reason picker, usage counter in footer, per-block links (?block=1/2/3) + remembers block. Rules updated. Tested live incl. 6 attacks (all refused). DEPLOYED.
+- 2 Dec: Hilmi (teammate) testing on the live site and gathering residents to try it.
+- 2 Dec: Built from Hilmi's suggestions (teammate): owner-only pick-up for 10 min, 3-min warning (banner, vibrate, notification), 1 running washer + 1 dryer per person, broken reason picker, usage counter in footer, per-block links (?block=1/2/3) + remembers block. Rules updated. Tested live incl. 6 attacks (all refused). DEPLOYED.
 - 2 Dec: Fixed bug live since 2 Dec: saved temperature followed the time choice.
-- 2 Dec: Skipped from Hilmi's list: student ID login (privacy/PDPA), payment (machines already take TNG). Proof saved in `evidence/`.
+- 2 Dec: Skipped from Hilmi's list: student ID login (privacy/PDPA), payment (machines already take TNG). Note: Hilmi is on the team, so his use does NOT count as Real User proof (T&C section 2). Need residents outside the team.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
 ## Plan (day by day)
