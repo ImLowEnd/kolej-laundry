@@ -64,6 +64,12 @@
       --done: #2563eb;
       --broken: #9ca3af;
       --badge-text: #ffffff;
+      /* Badge backgrounds are darker than the border colours so white
+         badge text passes WCAG AA (>= 4.5:1) in the light theme. */
+      --badge-free-bg: #166534;
+      --badge-busy-bg: #92400e;
+      --badge-done-bg: #1d4ed8;
+      --badge-broken-bg: #4b5563;
     }
 
     /* Dark theme: follows the phone's setting automatically,
@@ -85,6 +91,10 @@
         --done: #60a5fa;
         --broken: #9ca3af;
         --badge-text: #0f141c;
+        --badge-free-bg: var(--free);
+        --badge-busy-bg: var(--busy);
+        --badge-done-bg: var(--done);
+        --badge-broken-bg: var(--broken);
       }
     }
     /* Dark theme forced by the toggle button. */
@@ -104,6 +114,10 @@
       --done: #60a5fa;
       --broken: #9ca3af;
       --badge-text: #0f141c;
+      --badge-free-bg: var(--free);
+      --badge-busy-bg: var(--busy);
+      --badge-done-bg: var(--done);
+      --badge-broken-bg: var(--broken);
     }
     * { box-sizing: border-box; }
     body {
@@ -209,11 +223,11 @@
       padding: 2px 8px;
       border-radius: 6px;
       color: var(--badge-text);
-      background: var(--free);
+      background: var(--badge-free-bg);
     }
-    .busy .badge   { background: var(--busy); }
-    .done .badge   { background: var(--done); }
-    .broken .badge { background: var(--broken); }
+    .busy .badge   { background: var(--badge-busy-bg); }
+    .done .badge   { background: var(--badge-done-bg); }
+    .broken .badge { background: var(--badge-broken-bg); }
 
     .info { margin: 8px 0 12px; color: var(--muted); font-size: 0.95rem; }
     .timer { font-size: 1.6rem; font-weight: 700; color: var(--text); }
