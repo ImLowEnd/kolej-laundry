@@ -30,6 +30,26 @@ Don't press Start on machines they aren't using, and don't report broken machine
 
 Keep the proof in `evidence/` (it is in `.gitignore`, so it stays off GitHub and the site).
 
+## Google Form (consent + feedback)
+
+Title: **Kolej Laundry – tester feedback**
+Description: "Website ni projek kami untuk hackathon ILMUcode Jom Bina (YTL AI Labs). Jawapan dan screenshot anda mungkin digunakan dalam submission kami. Tiada nama penuh atau no. matrik dikumpul."
+
+Settings: **don't** turn on "Collect email addresses", and **don't** add a file-upload question (both force Google sign-in and collect emails). Ask for screenshots by WhatsApp instead.
+
+Questions:
+1. **Nickname** (short answer, required) – "Nama panggilan sahaja"
+2. **Block** (dropdown, required) – Tualang 1, Tualang 2, Tualang 3, Dahlia 1, Dahlia 2A, Dahlia 2B, Dahlia 3
+3. **What did you use?** (checkboxes) – Check which machine is free, Start a machine, Done collected, Waiting line, Report broken, 3-minute warning
+4. **Did it work as expected?** (linear scale 1-5)
+5. **What was useful?** (paragraph)
+6. **What was annoying or broken?** (paragraph)
+7. **Consent** (checkboxes, required) –
+   - "Saya setuju jawapan dan screenshot saya digunakan dalam submission hackathon ILMUcode Jom Bina, menggunakan nama panggilan saya." / "I agree my answers and screenshots can be used in the ILMUcode Jom Bina hackathon submission under my nickname."
+   - "Saya bukan ahli pasukan projek ini." / "I'm not a member of this project's team."
+
+Export the responses to Google Sheets at the end for the proof.
+
 ## Tester log
 | Nickname | Block | Date | Consent | Screenshot | Quote |
 |---|---|---|---|---|---|
