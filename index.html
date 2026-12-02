@@ -926,7 +926,9 @@
       if (!line) return;
       const saved = statsData && statsData[statsKey()];
       const starts = saved ? (saved.starts || 0) : 0;
-      line.textContent = starts > 0 ? starts + " cycles started today" : "";
+      line.textContent = starts > 0
+        ? (starts === 1 ? "1 cycle started today" : starts + " cycles started today")
+        : "";
     }
 
     function render() {
@@ -1059,7 +1061,9 @@
     document.getElementById("modal-go").addEventListener("click", function () {
       const i = modal.index;
       if (i === null) return;                       // sheet wasn't open
-      const cycle = modalCycles()[modal.time];
+      const cycles = modalCycles();
+      const minutes = cycles[modal.time].minutes;   // time pick -> duration
+      const temp = cycles[modal.temp].temp;         // temp pick -> temperature
       closeModal();
 
       // Ask for notification permission only from this tap, never on load.
@@ -1070,7 +1074,7 @@
       const name = getName();
       if (!name) return;                            // cancelled or empty
 
-      const endsAt = serverNow() + cycle.minutes * min;
+      const endsAt = serverNow() + minutes * min;
       // Starting also drops me from the waiting line, fills my "one
       // running machine of this type" slot, and counts today's usage —
       // all in the SAME update (so they can never disagree).
@@ -1083,7 +1087,7 @@
       writeMachine(currentBlock, i, {
         state: "busy",
         endsAt: endsAt,
-        temp: cycle.temp,
+        temp: temp,
         by: name,
         uid: uid,
         updatedAt: serverTimestamp()
