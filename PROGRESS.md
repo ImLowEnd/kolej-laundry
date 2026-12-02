@@ -44,6 +44,7 @@ Redeploy: `firebase deploy --only hosting,database`
 - Free plan limits (Spark): verify before demo if many users expected.
 
 ## Broken / open
+- IDEA (parked 2 Dec, user said not now): "Demo" tab as a pretend 4th block for testing/video/judges without touching real blocks.
 - OPEN: maybe add Dahlia blocks. User asking Thu 3 Dec: block names + washers/dryers per block.
 - If `firebase deploy` says "Failed to get instance details", retry later or deploy `--only hosting`.
 - Blocks: Tualang 1, 2, 3 (data keys A/B/C).
