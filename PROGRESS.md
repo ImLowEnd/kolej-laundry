@@ -46,6 +46,7 @@ Redeploy: `firebase deploy --only hosting,database`
 - Free plan limits (Spark): verify before demo if many users expected.
 
 ## Broken / open
+- Sharing (organisers 4 Dec): use "Anyone with the link can view" for video/proof links. Private Drive -> hackathon@ilmu.ai after 2pm Mon 7 Dec.
 - TODO (before 8 Dec): push repo to user's GitHub. User creates empty repo + copies noreply email (Settings > Emails), then Claude rewrites commit email and pushes.
 - Dahlia: D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d.
 - If `firebase deploy` says "Failed to get instance details", retry later or deploy `--only hosting`.

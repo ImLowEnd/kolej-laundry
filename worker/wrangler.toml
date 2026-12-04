@@ -1,0 +1,5 @@
+# Cloudflare Worker config. No secrets here — the ILMU API key is set
+# separately with: wrangler secret put ILMU_API_KEY
+name = "kolej-laundry-check"
+main = "index.js"
+compatibility_date = "2024-11-01"

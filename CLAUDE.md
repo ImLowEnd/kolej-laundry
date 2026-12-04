@@ -60,3 +60,4 @@ Begin by asking me (briefly) for anything missing from the "open facts" list, th
 - No API keys or passwords in the repo (17.6). Don't share ILMUcode credentials or test/reverse-engineer ILMU systems (14.3).
 - Substantial code must be written 1-8 Dec; commit history may be checked (8.3).
 - Dahlia blocks (from Hilmi, 2 Dec): Dahlia 1 = 4 washers + 2 dryers; Dahlia 2A = 3 + 1; Dahlia 2B = 3 + 2; Dahlia 3 = 3 + 1.
+- Sharing for judging (organisers, Discord 4 Dec): easiest = links set to "Anyone with the link can view". Private Google Drive -> share with hackathon@ilmu.ai; OneDrive/SharePoint -> hackathon@ytlailabs.com, only after 2pm Mon 7 Dec. Private GitHub repo sharing details "coming soon".

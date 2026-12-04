@@ -427,6 +427,58 @@
     #report-go:disabled { opacity: 0.5; cursor: default; }
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
 
+    /* ---- Optional photo in the broken-report sheet ---- */
+    #photo-area { margin-top: 12px; display: grid; gap: 8px; }
+    #photo-add {
+      min-height: 44px;            /* same touch size as the other buttons */
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    /* small preview of the photo the user just picked */
+    #photo-thumb {
+      height: 64px;
+      width: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1.5px solid var(--line);
+      justify-self: start;
+    }
+    #photo-note { font-size: 0.85rem; color: var(--muted); }
+
+    /* thumbnail + AI verdict on a broken machine card */
+    .card-photo {
+      display: block;
+      height: 64px;
+      width: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1.5px solid var(--line);
+      margin: 8px 0 0;
+      cursor: zoom-in;
+    }
+    .photo-check { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
+
+    /* full-size photo overlay: tap anywhere to close */
+    #photo-view {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    #photo-view.open { display: flex; }
+    #photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
     /* footer aligned with main's column, same width + side padding */
     footer {
       max-width: 600px;
@@ -488,11 +540,21 @@
   <div id="report-sheet" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <h2 id="report-title">What's wrong?</h2>
     <div class="pill-row" id="report-pills"></div>
+    <!-- Optional photo, checked by the AI worker before it is attached -->
+    <div id="photo-area">
+      <button id="photo-add" type="button">Add a photo (optional)</button>
+      <input type="file" id="photo-file" accept="image/*" capture="environment" hidden>
+      <img id="photo-thumb" alt="" hidden>
+      <div id="photo-note" hidden></div>
+    </div>
     <div class="modal-actions">
       <button id="report-cancel">Cancel</button>
       <button id="report-go" disabled>Report</button>
     </div>
   </div>
+
+  <!-- Full-size photo viewer: tap the thumbnail to open, tap again to close. -->
+  <div id="photo-view" role="dialog" aria-label="Report photo"></div>
 
   <footer>
     Times: washer 30/45/60 min · dryer 45/60/90 min
@@ -519,6 +581,10 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
+
+    // The photo-check worker (Cloudflare). The REPLACE part is swapped
+    // for the real worker id right after the worker is deployed.
+    const CHECK_URL = "https://kolej-laundry-check.REPLACE.workers.dev/check";
 
     // ---- The ONLY place machine counts live ----
     // Two colleges, each with blocks that have their own machines.
@@ -649,6 +715,7 @@
     lastBlockByCollege[currentCollege] = currentBlock;
     let blocksData = null;   // latest snapshot of /blocks (null = still loading)
     let queuesData = null;   // latest snapshot of /queues (null = still loading)
+    let photosData = null;   // latest snapshot of /photos/<currentBlock> (null = none yet)
     let myActive = null;     // my running-machine slots: { washer, dryer }
     let statsData = null;    // latest snapshot of /stats (null = still loading)
     let clockOffset = 0;     // serverTimeOffset: server clock minus our clock
@@ -719,6 +786,9 @@
     // simply means the machine is free. 'id' is like "w2" or "d1".
     function machineAt(blockId, id) {
       const saved = blocksData && blocksData[blockId] && blocksData[blockId][id];
+      // Photos are only subscribed for the block being shown, so never
+      // attach them to same-id machines in other blocks.
+      const photo = photosData && blockId === currentBlock && photosData[id] ? photosData[id] : null;
       return {
         id: id,
         name: machineName(id),
@@ -728,7 +798,8 @@
         temp: saved ? saved.temp : null,
         uid: saved ? saved.uid : null,
         issue: saved ? saved.issue : null,
-        updatedAt: saved ? saved.updatedAt : 0
+        updatedAt: saved ? saved.updatedAt : 0,
+        photo: photo
       };
     }
 
@@ -846,7 +917,7 @@
       const state = displayState(m);
       const me = auth.currentUser ? auth.currentUser.uid : null;
 
-      let badge, info, buttons = "";
+      let badge, info, buttons = "", extras = "";
       if (state === "free") {
         badge = "Free";
         info = "Ready to use";
@@ -887,6 +958,18 @@
       }
       if (state !== "broken") buttons += '<button class="btn-report" data-machine="' + id + '" data-action="report">Report broken</button>';
 
+      // Optional photo + AI check result, only on broken cards.
+      if (state === "broken" && m.photo && m.photo.img) {
+        extras += '<img class="card-photo" src="' + m.photo.img +
+                  '" data-photo="' + id + '" alt="Photo of ' + escapeHTML(m.name) + ' reported broken">';
+        if (m.photo.check && m.photo.check.machine) {
+          extras += '<div class="photo-check">AI photo check: ' +
+                    escapeHTML(m.photo.check.summary) +
+                    (m.photo.check.visible_fault ? " — visible fault" : " — no visible fault") +
+                    "</div>";
+        }
+      }
+
       // my own machine finishing soon: thicker accent outline
       const soon = state === "busy" && m.uid === me &&
                    m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow();
@@ -895,6 +978,7 @@
                '<div class="top"><span class="name">' + m.name + '</span>' +
                '<span class="badge">' + badge + '</span></div>' +
                '<div class="info">' + info + '</div>' +
+               extras +
                '<div class="actions">' + buttons + '</div>' +
              '</div>';
     }
@@ -1210,6 +1294,8 @@
       const extra = {};
       const demo = isDemo(currentBlock);
       extra["queues/" + currentBlock + "/" + type + "/" + uid] = null;
+      // Starting a machine also clears any photo left on it.
+      extra[photoPath(currentBlock, id)] = null;
       if (!demo) {
         extra["active/" + uid + "/" + type] = endsAt;
         extra["stats/" + statsKey() + "/starts"] = increment(1);
@@ -1236,7 +1322,8 @@
     const reportSheetEl = document.getElementById("report-sheet");
     const reportOverlayEl = document.getElementById("report-overlay");
 
-    // Redraw the reason pills; Report stays disabled until one is picked.
+    // Redraw the reason pills. The Report button itself is enabled or
+    // disabled together with the photo UI (it waits for the AI check).
     function renderReasonPills() {
       document.getElementById("report-title").textContent =
         "What's wrong with " + machineName(reportSheet.machine) + "?";
@@ -1245,13 +1332,14 @@
         return '<button class="pill' + (sel ? " sel" : "") + '" data-reason="' + opt.value +
                '" aria-pressed="' + sel + '">' + opt.label + "</button>";
       }).join("");
-      document.getElementById("report-go").disabled = reportSheet.reason === null;
     }
 
     function openReportSheet(id) {
       reportSheet.machine = id;
       reportSheet.reason = null;    // nothing selected yet
+      pickedPhoto = null;           // no photo from a previous report
       renderReasonPills();
+      renderReportPhotoUI();
       reportOverlayEl.classList.add("open");
     }
 
@@ -1260,13 +1348,148 @@
       reportSheet.machine = null;
     }
 
-    // Reason pill taps: pick one and redraw.
+    // Reason pill taps: pick one and redraw (also re-checks whether the
+    // Report button may be enabled — it waits for the photo check).
     reportSheetEl.addEventListener("click", function (event) {
       const pill = event.target.closest("button[data-reason]");
       if (!pill) return;
       reportSheet.reason = pill.dataset.reason;
       renderReasonPills();
+      renderReportPhotoUI();
     });
+
+    // ---- Optional photo for the broken report ----
+    // The photo is shrunk on the phone, sent to the worker for an AI
+    // check, and only written to the database together with the report.
+    // pickedPhoto = { img: dataUrl, check: verdictOrFalse }
+    let pickedPhoto = null;
+    const photoFileEl = document.getElementById("photo-file");
+    const photoThumbEl = document.getElementById("photo-thumb");
+    const photoNoteEl = document.getElementById("photo-note");
+    const photoAddEl = document.getElementById("photo-add");
+
+    // Redraw the photo part of the sheet. Also keeps Report disabled
+    // while the AI check ("Checking photo...") is still running.
+    function renderReportPhotoUI() {
+      const checking = pickedPhoto && pickedPhoto.check === false;
+      photoThumbEl.hidden = !pickedPhoto;
+      photoNoteEl.hidden = !pickedPhoto;
+      if (pickedPhoto) {
+        photoThumbEl.src = pickedPhoto.img;
+        photoThumbEl.alt = "Photo to attach to the report";
+        photoNoteEl.textContent = pickedPhoto.check === false
+          ? "Checking photo..."
+          : (pickedPhoto.check
+              ? "Photo checked: " + pickedPhoto.check.summary +
+                (pickedPhoto.check.visible_fault ? " — Visible fault" : " — No visible fault")
+              : (pickedPhoto.checkFailed
+                  ? "Couldn't check the photo, it will be attached without a check."
+                  : ""));
+      }
+      // Report is unusable without a reason, and while the check runs.
+      document.getElementById("report-go").disabled =
+        reportSheet.reason === null || checking;
+    }
+
+    // "Add a photo (optional)" opens the phone's camera / gallery.
+    photoAddEl.addEventListener("click", function () {
+      photoFileEl.value = "";    // so picking the same photo twice re-fires change
+      photoFileEl.click();
+    });
+
+    // Draw the picked photo onto a small canvas and read it back as a
+    // JPEG data URL. Retries smaller/blurrier if it stays too big.
+    function shrinkPhoto(file) {
+      return new Promise(function (resolve, reject) {
+        const img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error("not an image")); };
+        img.src = URL.createObjectURL(file);
+      }).then(function (img) {
+        URL.revokeObjectURL(img.src);
+        const tries = [
+          { side: 800, quality: 0.6 },   // normal shrink
+          { side: 800, quality: 0.45 },  // bit blurrier, same size
+          { side: 600, quality: 0.45 }   // smaller too
+        ];
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        for (let i = 0; i < tries.length; i++) {
+          const scale = Math.min(1, tries[i].side / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL("image/jpeg", tries[i].quality);
+          if (dataUrl.length <= 190000) return dataUrl;   // small enough
+        }
+        return null;   // even the smallest try is too big
+      });
+    }
+
+    // After the user picks a photo: shrink it, show it, ask the worker.
+    photoFileEl.addEventListener("change", function () {
+      const file = photoFileEl.files && photoFileEl.files[0];
+      if (!file) return;
+      shrinkPhoto(file).then(function (dataUrl) {
+        if (!dataUrl) {
+          // nothing is attached and no check blocks the Report button
+          pickedPhoto = null;
+          renderReportPhotoUI();
+          showBanner("Photo too large");
+          return;
+        }
+        // check === false means "the AI check is still running".
+        pickedPhoto = { img: dataUrl, check: false };
+        renderReportPhotoUI();
+        return checkPhoto(dataUrl).then(function (verdict) {
+          // Only use a verdict that belongs to the current photo.
+          if (!pickedPhoto || pickedPhoto.img !== dataUrl) return;
+          if (verdict && verdict.machine === "none") {
+            // not a washer or dryer — the photo is not attached
+            pickedPhoto = null;
+            renderReportPhotoUI();
+            showBanner("This doesn't look like a washer or dryer. Photo not attached.");
+          } else if (!verdict) {
+            // check failed or timed out: keep the photo, no check
+            pickedPhoto.check = null;
+            pickedPhoto.checkFailed = true;
+            renderReportPhotoUI();
+          } else {
+            pickedPhoto.check = verdict;
+            renderReportPhotoUI();
+          }
+        });
+      }).catch(function () {
+        pickedPhoto = null;
+        renderReportPhotoUI();
+        showBanner("Couldn't read that photo");
+      });
+    });
+
+    // Ask the worker what the photo shows. 10 second timeout.
+    // Resolves with the verdict { machine, visible_fault, summary }
+    // (machine may be "none"), or null when the check fails.
+    function checkPhoto(dataUrl) {
+      const controller = new AbortController();
+      const timer = setTimeout(function () { controller.abort(); }, 10000);
+      return fetch(CHECK_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        // the worker wants the raw base64, not the "data:image..." prefix
+        body: JSON.stringify({ image: dataUrl.slice(dataUrl.indexOf(",") + 1) }),
+        signal: controller.signal
+      }).then(function (response) {
+        if (!response.ok) return null;
+        return response.json().catch(function () { return null; });
+      }).then(function (result) {
+        clearTimeout(timer);
+        if (!result || !["washer", "dryer", "none"].includes(result.machine)) return null;
+        return result;
+      }).catch(function () {
+        clearTimeout(timer);
+        return null;
+      });
+    }
 
     document.getElementById("report-cancel").addEventListener("click", closeReportSheet);
     reportOverlayEl.addEventListener("click", closeReportSheet);
@@ -1274,26 +1497,57 @@
       if (event.key === "Escape" && reportSheet.machine !== null) closeReportSheet();
     });
 
-    // "Report": save the machine as broken with the chosen reason.
+    // The photo path used in the same update as a machine write.
+    function photoPath(blockId, id) {
+      return "photos/" + blockId + "/" + id;
+    }
+
+    // Build the photo part of a multi-path update: the picked photo
+    // (plus its check), or null to clear any old photo.
+    function photoChange(blockId, id) {
+      const path = photoPath(blockId, id);
+      if (pickedPhoto && pickedPhoto.img) {
+        const record = {
+          img: pickedPhoto.img,
+          uid: auth.currentUser.uid,
+          at: serverTimestamp()
+        };
+        if (pickedPhoto.check) record.check = pickedPhoto.check;
+        const changes = {};
+        changes[path] = record;
+        return changes;
+      }
+      const changes = {};
+      changes[path] = null;
+      return changes;
+    }
+
+    // "Report": save the machine as broken with the chosen reason and,
+    // if one was picked, the photo and its check — all in one update.
     document.getElementById("report-go").addEventListener("click", function () {
       const id = reportSheet.machine;
       const reason = reportSheet.reason;
       if (id === null || !reason) return;           // nothing picked
+      const extra = photoChange(currentBlock, id);
+      pickedPhoto = null;                           // already going into the update
       closeReportSheet();
       writeMachine(currentBlock, id, {
         state: "broken",
         issue: reason,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
-      });
+      }, extra);
     });
 
     function setSimple(blockId, id, state) {
+      // A machine going back to free (Fixed) also clears its photo.
+      const extra = {};
+      extra[photoPath(blockId, id)] = null;
       writeMachine(blockId, id, {
         state: state,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
-      });
+      }, extra);
     }
 
     // "Done, collected" on MY machine: mark it free AND free my
@@ -1342,6 +1596,22 @@
     }
 
     // ---- Button actions ----
+
+    // Tapping a photo thumbnail on a broken card opens it full size.
+    const photoViewEl = document.getElementById("photo-view");
+    document.getElementById("machines").addEventListener("click", function (event) {
+      const thumb = event.target.closest("img[data-photo]");
+      if (!thumb) return;
+      const m = machineAt(currentBlock, thumb.dataset.photo);
+      if (!m || !m.photo || !m.photo.img) return;
+      photoViewEl.innerHTML = '<img src="' + m.photo.img + '" alt="' + thumb.alt + '">';
+      photoViewEl.classList.add("open");
+    });
+    // Tapping anywhere on the overlay closes it again.
+    photoViewEl.addEventListener("click", function () {
+      photoViewEl.classList.remove("open");
+      photoViewEl.innerHTML = "";
+    });
 
     // One click listener on the whole list. Each button carries
     // data-action (what to do) and data-machine (which machine, like
@@ -1405,6 +1675,7 @@
       currentCollege = collegeId;
       currentBlock = target;
       rememberBlock();
+      listenPhotos(currentBlock);   // follow the new block with a fresh subscription
       renderNav();
       render();
     }
@@ -1423,6 +1694,7 @@
       lastBlockByCollege[currentCollege] = tab.dataset.block;
       currentBlock = tab.dataset.block;
       rememberBlock();
+      listenPhotos(currentBlock);   // follow the new block with a fresh subscription
       renderNav();
       render();
     });
@@ -1437,11 +1709,26 @@
       showBanner("Can't connect. Check internet.");
     });
 
+    // Photos of broken machines in the block being shown. Resubscribed
+    // whenever the block changes, so we only ever hold one subscription.
+    let photosUnsub = null;
+    function listenPhotos(blockId) {
+      if (photosUnsub) photosUnsub();
+      photosUnsub = onValue(ref(db, "photos/" + blockId), function (snap) {
+        photosData = snap.val() || {};
+        render();
+      }, function () {
+        photosData = {};    // read refused — just show no photos
+      });
+    }
+
     // Only after we have a user do we subscribe to the machine data.
     let listening = false;                        // subscribe only once
     onAuthStateChanged(auth, function (user) {
       if (!user || listening) return;
       listening = true;
+      // Photos for the block we are starting on.
+      listenPhotos(currentBlock);
       onValue(ref(db, "blocks"), function (snap) {
         blocksData = snap.val() || {};            // keep the latest data
         render();
