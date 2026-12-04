@@ -57,6 +57,9 @@
       --bg: color-mix(in srgb, var(--ink) 6%, var(--paper));
       --text: var(--ink);
       --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      /* solid fallback-level grey: --muted mixes too light for small text
+         on the light background (fails WCAG AA) */
+      --muted-strong: #5b616e;
       --header-bg: var(--ink);
       --header-text: var(--paper);
       --free: #1f9d55;
@@ -84,6 +87,7 @@
         --danger: #f87171;
         --bg: color-mix(in srgb, var(--paper) 75%, black);
         --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+        --muted-strong: var(--muted);
         --header-bg: var(--bg);
         --header-text: var(--ink);
         --free: #34d399;
@@ -107,6 +111,7 @@
       --danger: #f87171;
       --bg: color-mix(in srgb, var(--paper) 75%, black);
       --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      --muted-strong: var(--muted);
       --header-bg: var(--bg);
       --header-text: var(--ink);
       --free: #34d399;
@@ -186,15 +191,33 @@
       padding: 8px 16px;
     }
 
-    /* College switch: segmented control, same look as the sheet pills */
+    /* College switch: quiet text buttons — smaller text, no background,
+       only the selected one underlined and accent-coloured. The block
+       tabs below stay the main control. */
     .college-row {
       display: flex;
-      gap: 8px;
+      gap: 16px;
       padding: 12px 16px 0;
       max-width: 600px;
       margin: 0 auto;
     }
-    .college-row .pill { flex: 1; font-weight: 600; }
+    .college-row button {
+      min-height: 44px;            /* big enough for thumbs */
+      padding: 8px 0;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 400;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .college-row button.sel {
+      /* accent mixed with ink so the small text still passes AA */
+      color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+      font-weight: 600;
+      text-decoration: underline;
+    }
 
     /* Block tabs (only the selected college's blocks) */
     .tabs {
@@ -225,6 +248,16 @@
       .tabs { gap: 6px; }
       .tabs button { font-size: 0.85rem; padding: 8px 4px; }
     }
+
+    /* "3 of 4 washers free · ..." directly under the block tabs */
+    #summary-line {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 8px 16px 0;
+      color: var(--muted-strong);
+      font-size: 0.9rem;
+    }
+    #summary-line strong { font-weight: 700; }
 
     main {
       max-width: 600px;
@@ -268,9 +301,12 @@
     /* cycle summary ("Hot · 45 min") above the timer on a busy machine */
     .cycle { margin: 8px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
 
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Actions column: the one Start/Done/Fixed button takes the full width */
+    .actions { display: block; }
 
     /* ---- One button system: primary (accent) or secondary (outline) ---- */
+    /* "Report broken" is NOT one of them: it's a small text link (danger
+       colour, underline) under the Start/Done button. */
     .actions button, .queue-panel button, .modal-actions button {
       flex: 1;
       min-height: 44px;           /* big enough for thumbs */
@@ -281,26 +317,42 @@
       font-family: inherit;
       cursor: pointer;
     }
+    .actions button {
+      display: block;             /* Start/Done/Fixed take the full width */
+      width: 100%;
+    }
     .btn-primary, .btn-start, .btn-done, .btn-go,
     .queue-panel [data-action="join"] {
       background: var(--accent);
       color: var(--on-accent);
       border: none;
     }
-    .btn-secondary, .btn-report, .btn-fixed, .modal-actions #modal-cancel,
+    .btn-secondary, .btn-fixed, .modal-actions #modal-cancel,
     .queue-panel [data-action="leave"] {
       background: transparent;
       border: 1.5px solid var(--line);
       color: var(--text);
     }
-    .actions .btn-report { color: var(--danger); flex: 0 0 auto; }  /* danger by text only */
+    /* "Report broken": quiet text-style link, left-aligned, big tap area */
+    .btn-report {
+      display: block;
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 0.9rem;
+      font-weight: 400;
+      text-align: left;
+      text-decoration: underline;
+      width: auto;
+      min-height: 44px;           /* big enough for thumbs */
+      margin-top: 4px;
+      padding: 8px 0;
+    }
     /* grey text that replaces Start on machines held for someone else */
     .reserved {
-      flex: 1;
-      min-height: 44px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      min-height: 44px;
       padding: 8px 12px;
       border-radius: 8px;
       border: 1.5px solid var(--line);
@@ -398,11 +450,12 @@
       letter-spacing: 0.05em;
       color: var(--muted);
     }
-    /* Time/temperature choices as a segmented control; .sel = picked */
-    .pill-row { display: flex; gap: 8px; }
+    /* Time/setting choices as a segmented control; .sel = picked.
+       Wrapping (not a single row) so 4 washer settings fit on 375px. */
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .pill {
-      flex: 1;
-      min-height: 44px;            /* big enough for thumbs */
+      flex: 1 1 40%;              /* two per row, wrap when narrow */
+      min-height: 44px;           /* big enough for thumbs */
       padding: 8px 12px;
       border: 1.5px solid var(--line);
       border-radius: 8px;
@@ -417,6 +470,18 @@
       border-color: var(--accent);
       background: color-mix(in srgb, var(--accent) 15%, transparent);
       font-weight: 700;
+    }
+    /* one-line tip under the selected temperature pill (dryer sheet) */
+    .temp-tip {
+      margin: 6px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    /* fixed cycle length text (real washers: always 30 min, RM3) */
+    .fixed-time {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
     }
     /* Report button in the broken sheet: secondary style, danger text */
     #report-go {
@@ -480,6 +545,18 @@
     #photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
     /* footer aligned with main's column, same width + side padding */
+    /* Small heading above each machine group ("Washers" / "Dryers").
+       8px scale: 4px above, 4px below (cards add their own spacing). */
+    .group-h {
+      margin: 12px 0 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-strong);
+    }
+    .group-h:first-child { margin-top: 0; }   /* demo notice keeps its spacing */
+
     footer {
       max-width: 600px;
       margin: 0 auto;
@@ -517,6 +594,8 @@
   <!-- College switch on top, then one tab per block of that college. -->
   <nav class="college-row" id="college-row"></nav>
   <nav class="tabs" id="block-tabs"></nav>
+  <!-- How many machines are usable right now, one line per block. -->
+  <div id="summary-line"></div>
 
   <main id="machines">Loading...</main>
 
@@ -529,6 +608,7 @@
     <div class="pill-row" id="modal-time-pills"></div>
     <div class="modal-label" id="modal-temp-label">Temperature</div>
     <div class="pill-row" id="modal-temp-pills"></div>
+    <div class="temp-tip" id="modal-temp-tip" hidden></div>
     <div class="modal-actions">
       <button id="modal-cancel">Cancel</button>
       <button id="modal-go" class="btn-go">Start</button>
@@ -557,7 +637,7 @@
   <div id="photo-view" role="dialog" aria-label="Report photo"></div>
 
   <footer>
-    Times: washer 30/45/60 min · dryer 45/60/90 min
+    Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine
     <div id="stats-line"></div>
   </footer>
 
@@ -655,32 +735,37 @@
       return (machineType(id) === "dryer" ? "Dryer " : "Washer ") + machineNumber(id);
     }
 
-    // Cycle choices shown in the Start sheet. minutes and label build the
-    // timer and the "Hot · 45 min" line; temp values are stored in the DB.
-    const WASHER_CYCLES = [
-      { minutes: 30, label: "30 min",  temp: "cold",  tempLabel: "Cold" },
-      { minutes: 45, label: "45 min",  temp: "warm",  tempLabel: "Warm" },
-      { minutes: 60, label: "1 hour",  temp: "hot",   tempLabel: "Hot" }
+    // ---- Cycle choices shown in the Start sheet ----
+    // Real washers have ONE cycle: 30 min for RM3. Only the setting is
+    // picked — exactly the 4 buttons on the real panel.
+    const WASHER_MINUTES = 30;
+    const WASHER_SETTINGS = [
+      { temp: "normal-hot",   label: "Normal Hot" },
+      { temp: "normal-warm",  label: "Normal Warm" },
+      { temp: "perm-warm",    label: "Perm Press Warm" },
+      { temp: "delicate-cold", label: "Delicates Cold" }
     ];
-    const DRYER_CYCLES = [
-      { minutes: 45, label: "45 min",     temp: "low",    tempLabel: "Low" },
-      { minutes: 60, label: "1 hour",     temp: "medium", tempLabel: "Medium" },
-      { minutes: 90, label: "1 h 30 min", temp: "high",   tempLabel: "High" }
+    // Real dryers: 45 or 90 min (RM3 per 45 min, add coins for more) and
+    // the three real temperatures, each with a one-line usage tip.
+    const DRYER_TIMES = [
+      { minutes: 45, label: "45 min" },
+      { minutes: 90, label: "90 min" }
     ];
-    // Practice cycles for the DEMO block: same temperatures as the real
-    // machines, but the runs are only 1 / 2 / 5 minutes.
-    const DEMO_WASHER_CYCLES = [
-      { minutes: 1, label: "1 min", temp: "cold",  tempLabel: "Cold" },
-      { minutes: 2, label: "2 min", temp: "warm",  tempLabel: "Warm" },
-      { minutes: 5, label: "5 min", temp: "hot",   tempLabel: "Hot" }
+    const DRYER_TEMPS = [
+      { temp: "low",    label: "Low 38°C",    tip: "Tumble-dry-low labels" },
+      { temp: "medium", label: "Medium 62°C", tip: "Sheets and T-shirts" },
+      { temp: "high",   label: "High 78°C",   tip: "Towels and jeans" }
     ];
-    const DEMO_DRYER_CYCLES = [
-      { minutes: 1, label: "1 min", temp: "low",    tempLabel: "Low" },
-      { minutes: 2, label: "2 min", temp: "medium", tempLabel: "Medium" },
-      { minutes: 5, label: "5 min", temp: "high",   tempLabel: "High" }
+    // Practice runs in the DEMO block: 1 / 2 / 5 minutes, same settings.
+    const DEMO_TIMES = [
+      { minutes: 1, label: "1 min" },
+      { minutes: 2, label: "2 min" },
+      { minutes: 5, label: "5 min" }
     ];
-    // Defaults: 30 min Warm for washers, 45 min Medium for the dryer.
-    const DEFAULT_PICK = { time: 0, temp: 1 };
+    // Defaults: washer Normal Warm, dryer 45 min Medium. Index 1 of each
+    // settings list happens to be that default.
+    const DEFAULT_TIME = 0;
+    const DEFAULT_TEMP = 1;
 
     // True when this block is the DEMO practice area.
     function isDemo(blockId) {
@@ -881,10 +966,14 @@
       return result;
     }
 
-    // Pretty label for a stored temp value (cold -> Cold ...).
+    // Pretty label for a stored setting. New values match the real panel
+    // buttons / temperatures; cold/warm/hot are kept so old records still
+    // show something sensible.
     const TEMP_LABELS = {
+      "normal-hot": "Normal Hot", "normal-warm": "Normal Warm",
+      "perm-warm": "Perm Press Warm", "delicate-cold": "Delicates Cold",
       cold: "Cold", warm: "Warm", hot: "Hot",
-      low: "Low", medium: "Medium", high: "High"
+      low: "Low 38°C", medium: "Medium 62°C", high: "High 78°C"
     };
 
     // Broken reasons: value stored in the DB -> text shown on the card.
@@ -905,13 +994,11 @@
       return parts.join(" · ");
     }
 
-    // Minutes (30/45/60/90) -> the same wording used in the Start sheet.
+    // Minutes -> the same wording used in the Start sheet.
     function cycleLabel(minutes) {
       if (minutes === 60) return "1 hour";
-      if (minutes === 90) return "1 h 30 min";
       return minutes + " min";
     }
-
     // Build the HTML for one machine card. 'id' is the machine's id
     // (like "w2"), used by the buttons to find the machine again.
     // 'hold' (from the queue logic) says a free machine is being kept
@@ -959,7 +1046,13 @@
         info = BROKEN_LABELS[m.issue] ? "Reported: " + BROKEN_LABELS[m.issue] : "Reported out of order";
         buttons += '<button class="btn-fixed" data-machine="' + id + '" data-action="fixed">Fixed</button>';
       }
-      if (state !== "broken") buttons += '<button class="btn-report" data-machine="' + id + '" data-action="report">Report broken</button>';
+      // "Report broken" is a small text link below the main button
+      // (not on broken cards — they get Fixed instead).
+      let reportLink = "";
+      if (state !== "broken") {
+        reportLink = '<button class="btn-report" data-machine="' + id +
+                     '" data-action="report">Report broken</button>';
+      }
 
       // Optional photo + AI check result, only on broken cards.
       if (state === "broken" && m.photo && m.photo.img) {
@@ -982,7 +1075,8 @@
                '<span class="badge">' + badge + '</span></div>' +
                '<div class="info">' + info + '</div>' +
                extras +
-               '<div class="actions">' + buttons + '</div>' +
+               (buttons ? '<div class="actions">' + buttons + '</div>' : "") +
+               reportLink +
              '</div>';
     }
 
@@ -1050,6 +1144,26 @@
       return machineIds(block, type).filter(function (id) {
         return displayState(machineAt(currentBlock, id)) === "free";
       }).length;
+    }
+
+    // ---- Summary line under the block tabs ----
+    // "3 of 4 washers free · 2 of 2 dryers free" for the shown block.
+    // Free here means usable by anyone: state free and NOT held for
+    // someone else by the waiting line.
+    function updateSummaryLine(typeTurns) {
+      const el = document.getElementById("summary-line");
+      if (!el) return;
+      const me = auth.currentUser ? auth.currentUser.uid : null;
+      const parts = ["washer", "dryer"].map(function (type) {
+        const block = findBlock(currentBlock);
+        const total = machineIds(block, type).length;
+        const held = Object.keys(typeTurns[type].assignments)
+          .filter(function (id) { return typeTurns[type].assignments[id].uid !== me; }).length;
+        const free = countFree(type) - held;
+        return "<strong>" + free + "</strong> of " + total +
+               (type === "washer" ? " washers" : " dryers") + " free";
+      });
+      el.innerHTML = parts.join(" · ");
     }
 
     // ---- "Finishing soon" warnings for MY running machines ----
@@ -1147,15 +1261,21 @@
         ? '<div class="demo-notice">Practice area – not a real laundry room. ' +
           'Press anything you like. Cycles here are short so you can see every step.</div>'
         : "";
+      // Machine cards in two groups, each under a small heading, with
+      // that type's waiting-line panel above the group.
+      function groupHTML(type, turns) {
+        return '<h2 class="group-h">' + (type === "washer" ? "Washers" : "Dryers") + "</h2>" +
+          queuePanelHTML(type, turns) +
+          machineIds(block, type).map(function (id) {
+            return cardHTML(machineAt(currentBlock, id), id, turns.assignments[id]);
+          }).join("");
+      }
       document.getElementById("machines").innerHTML =
         demoNotice +
-        queuePanelHTML("washer", washerTurns) +
-        queuePanelHTML("dryer", dryerTurns) +
-        allMachineIds(block).map(function (id) {
-          const turns = machineType(id) === "dryer" ? dryerTurns : washerTurns;
-          return cardHTML(machineAt(currentBlock, id), id, turns.assignments[id]);
-        }).join("");
+        groupHTML("washer", washerTurns) +
+        groupHTML("dryer", dryerTurns);
 
+      updateSummaryLine({ washer: washerTurns, dryer: dryerTurns });
       updateSoonWarnings();
       updateStatsLine();
     }
@@ -1198,37 +1318,59 @@
       });
     }
 
-    // ---- Start-cycle sheet ("which cycle and temperature?") ----
+    // ---- Start-cycle sheet ("which time and setting?") ----
     // Tapping Start no longer writes right away; it opens this sheet.
     // 'machine' is the machine id (like "w2"); time/temp are the picked
     // pill positions.
-    let modal = { machine: null, time: DEFAULT_PICK.time, temp: DEFAULT_PICK.temp };
+    let modal = { machine: null, time: DEFAULT_TIME, temp: DEFAULT_TEMP };
     const sheetEl = document.getElementById("modal-sheet");
     const overlayEl = document.getElementById("modal-overlay");
 
-    // The choice list for whichever machine the sheet is open for.
-    // The DEMO practice block gets its short cycles.
-    function modalCycles() {
-      if (isDemo(currentBlock)) {
-        return machineType(modal.machine) === "dryer" ? DEMO_DRYER_CYCLES : DEMO_WASHER_CYCLES;
-      }
-      return machineType(modal.machine) === "dryer" ? DRYER_CYCLES : WASHER_CYCLES;
+    // The time choices for the machine the sheet is open for. Real
+    // washers have ONE fixed 30-min cycle, so they return null (no time
+    // pills — the sheet shows fixed text instead). The DEMO practice
+    // block keeps short times for both types.
+    function modalTimes() {
+      if (isDemo(currentBlock)) return DEMO_TIMES;
+      return machineType(modal.machine) === "dryer" ? DRYER_TIMES : null;
+    }
+
+    // The setting choices: washer panel buttons or dryer temperatures.
+    function modalSettings() {
+      return machineType(modal.machine) === "dryer" ? DRYER_TEMPS : WASHER_SETTINGS;
     }
 
     // (Re)draw the pills from the current picks. Selected pills get
     // .sel and aria-pressed so screen readers hear them as picked.
     function renderPills() {
-      const cycles = modalCycles();
+      const times = modalTimes();
+      const settings = modalSettings();
+      const isDryer = machineType(modal.machine) === "dryer";
 
       document.getElementById("modal-title").textContent = "Start " + machineName(modal.machine);
-      document.getElementById("modal-time-pills").innerHTML = cycles.map(function (c, idx) {
-        return '<button class="pill' + (idx === modal.time ? " sel" : "") + '" data-group="time" data-idx="' + idx +
-               '" aria-pressed="' + (idx === modal.time) + '">' + c.label + "</button>";
-      }).join("");
-      document.getElementById("modal-temp-pills").innerHTML = cycles.map(function (c, idx) {
+
+      // Time row: real washers show fixed text, everything else pills.
+      const timeRow = document.getElementById("modal-time-pills");
+      if (!times) {
+        timeRow.innerHTML = '<div class="fixed-time">30 min</div>';
+      } else {
+        timeRow.innerHTML = times.map(function (t, idx) {
+          return '<button class="pill' + (idx === modal.time ? " sel" : "") + '" data-group="time" data-idx="' + idx +
+                 '" aria-pressed="' + (idx === modal.time) + '">' + t.label + "</button>";
+        }).join("");
+      }
+
+      // Setting row: "Temperature" on a dryer, "Setting" on a washer.
+      document.getElementById("modal-temp-label").textContent = isDryer ? "Temperature" : "Setting";
+      document.getElementById("modal-temp-pills").innerHTML = settings.map(function (s, idx) {
         return '<button class="pill' + (idx === modal.temp ? " sel" : "") + '" data-group="temp" data-idx="' + idx +
-               '" aria-pressed="' + (idx === modal.temp) + '">' + c.tempLabel + "</button>";
+               '" aria-pressed="' + (idx === modal.temp) + '">' + s.label + "</button>";
       }).join("");
+
+      // One-line tip under the picked dryer temperature.
+      const tip = document.getElementById("modal-temp-tip");
+      tip.hidden = !isDryer;
+      if (isDryer) tip.textContent = settings[modal.temp].tip;
     }
 
     function openModal(id) {
@@ -1241,8 +1383,8 @@
         return;
       }
       modal.machine = id;
-      modal.time = DEFAULT_PICK.time;   // reset to the defaults each time
-      modal.temp = DEFAULT_PICK.temp;
+      modal.time = DEFAULT_TIME;   // reset to the defaults each time
+      modal.temp = DEFAULT_TEMP;
       renderPills();
       overlayEl.classList.add("open");
     }
@@ -1269,13 +1411,14 @@
     });
 
     // "Start" inside the sheet: same write as before, plus the chosen
-    // cycle length and temperature, plus leaving the waiting line.
+    // time and setting, plus leaving the waiting line.
     document.getElementById("modal-go").addEventListener("click", function () {
       const id = modal.machine;
       if (id === null) return;                      // sheet wasn't open
-      const cycles = modalCycles();
-      const minutes = cycles[modal.time].minutes;   // time pick -> duration
-      const temp = cycles[modal.temp].temp;         // temp pick -> temperature
+      const times = modalTimes();
+      // Real washers have the one fixed 30-min cycle.
+      const minutes = times ? times[modal.time].minutes : WASHER_MINUTES;
+      const temp = modalSettings()[modal.temp].temp; // picked setting
       closeModal();
 
       // Ask for notification permission only from this tap, never on load.
@@ -1661,9 +1804,9 @@
 
     // Redraw both rows from the config and the current selection.
     function renderNav() {
-      // College switch: one pill per college, same look as the sheet pills.
+      // College switch: quiet text buttons (styled by .college-row).
       collegeRowEl.innerHTML = COLLEGES.map(function (c) {
-        return '<button class="pill' + (c.id === currentCollege ? " sel" : "") +
+        return '<button class="' + (c.id === currentCollege ? "sel" : "") +
                '" data-college="' + c.id + '" aria-pressed="' + (c.id === currentCollege) +
                '">' + c.name + "</button>";
       }).join("");

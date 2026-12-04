@@ -11,7 +11,8 @@ Each residence block shares a handful of machines: 3 washers and 1 dryer in each
 ## What it does
 
 - A card for every machine: free, in use with time left, finished, or broken (with the reason).
-- Start a machine and pick the time and temperature. Washer: 30/45/60 min, Cold/Warm/Hot. Dryer: 45/60/90 min, Low/Medium/High.
+- Start a machine with the same settings as the real machines (checked with photos of the laundry room): washer 30 min with Normal Hot / Normal Warm / Perm Press Warm / Delicates Cold; dryer 45 or 90 min at Low 38°C / Medium 62°C / High 78°C.
+- A summary line at the top shows how many washers and dryers are free right now.
 - Every phone shows the same countdown and updates within a second.
 - All busy? Tap "Notify me" to join the line. When a machine frees up, the first person gets 5 minutes to claim it, and everyone else sees it as reserved.
 - A warning 3 minutes before your own cycle ends.

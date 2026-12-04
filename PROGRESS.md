@@ -22,6 +22,8 @@ Redeploy: `firebase deploy --only hosting,database`
 - 2 Dec: Demo practice block (?block=DEMO): 1/2/5-min cycles, no one-machine limit, not counted in usage stats. Tested live. DEPLOYED. Note: usage counter so far includes our own tests.
 - 4 Dec: Photo on broken reports (shrunk on phone, ~25-140 KB, stored in DB, thumbnail + full view, cleared on Fixed/Start). Rules tested (non-JPEG, too big, fake check, other uid all refused). DEPLOYED.
 - 4 Dec: AI photo check built (worker/, ilmu-vision-v1.3 -> glm-5.3 fallback, tested API directly) but NOT live: Cloudflare was degraded, login failed. To switch on: wrangler login, cd worker, wrangler deploy, wrangler secret put ILMU_API_KEY (user pastes key), then set CHECK_URL in index.html. If not done by Sat 5 Dec night, stay photo-only.
+- 4 Dec: Matched real machines from laundry-room photos: washer fixed 30 min (RM3) with panel settings Normal Hot/Normal Warm/Perm Press Warm/Delicates Cold; dryer 45/90 min, Low 38°C/Medium 62°C/High 78°C with fabric tips. Design pass: free-machines summary line, Washers/Dryers headings, small Report broken link, quieter college switch, new footer. Contrast >= 5.5:1. DEPLOYED.
+- 4 Dec: First outside use seen: Dahlia 1 Washer 1 reported 'Door stuck' + 1 real cycle. Ask Hilmi who, get consent + quote.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
 ## Plan (day by day)

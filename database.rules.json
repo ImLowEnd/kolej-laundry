@@ -31,8 +31,10 @@
           // Cycle end time: must be in the future, at most 95 min away
           // (longest mode is dryer 1 h 30 min + 5 min slack).
           "endsAt":    { ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 5700000" },
-          // Temperature setting the user picked (display only).
-          "temp":      { ".validate": "newData.val() === 'cold' || newData.val() === 'warm' || newData.val() === 'hot' || newData.val() === 'low' || newData.val() === 'medium' || newData.val() === 'high'" },
+          // Machine setting the user picked (display only). Washer panel settings:
+          // normal-hot, normal-warm, perm-warm, delicate-cold; dryer: low/medium/high.
+          // (cold/warm/hot kept so older records stay valid.)
+          "temp":      { ".validate": "newData.val() === 'normal-hot' || newData.val() === 'normal-warm' || newData.val() === 'perm-warm' || newData.val() === 'delicate-cold' || newData.val() === 'cold' || newData.val() === 'warm' || newData.val() === 'hot' || newData.val() === 'low' || newData.val() === 'medium' || newData.val() === 'high'" },
           // Nickname: 1 to 20 characters.
           "by":        { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
           // Why it's broken (only when reporting broken).
