@@ -29,4 +29,7 @@ Things I checked, and what happened:
 
 - Demo block: short cycles, two washers at once allowed, usage counter not bumped, warning shows
 
+- report photos: attach, thumbnail, full view, cleared on Fixed; rules refuse non-JPEG, oversized, fake check results and other people's IDs
+- ILMU vision API read a real washer photo correctly (Speed Queen, rinse light on, no fault) in 0.5 s
+
 Still to do: a full test from a real phone on mobile data.

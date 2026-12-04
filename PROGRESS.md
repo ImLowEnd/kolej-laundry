@@ -20,6 +20,8 @@ Redeploy: `firebase deploy --only hosting,database`
 - 2 Dec: Skipped from Hilmi's list: student ID login (privacy/PDPA), payment (machines already take TNG). Note: Hilmi is on the team, so his use does NOT count as Real User proof (T&C section 2). Need residents outside the team.
 - 2 Dec: Dahlia added (college switch, per-block machine counts, ids w1-w4/d1-d2, links ?block=T1..D3). Renamed Kolej Laundry. Tested live: buttons, limits, 3-person queue on 2 dryers, invalid ids refused. DEPLOYED.
 - 2 Dec: Demo practice block (?block=DEMO): 1/2/5-min cycles, no one-machine limit, not counted in usage stats. Tested live. DEPLOYED. Note: usage counter so far includes our own tests.
+- 4 Dec: Photo on broken reports (shrunk on phone, ~25-140 KB, stored in DB, thumbnail + full view, cleared on Fixed/Start). Rules tested (non-JPEG, too big, fake check, other uid all refused). DEPLOYED.
+- 4 Dec: AI photo check built (worker/, ilmu-vision-v1.3 -> glm-5.3 fallback, tested API directly) but NOT live: Cloudflare was degraded, login failed. To switch on: wrangler login, cd worker, wrangler deploy, wrangler secret put ILMU_API_KEY (user pastes key), then set CHECK_URL in index.html. If not done by Sat 5 Dec night, stay photo-only.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
 ## Plan (day by day)

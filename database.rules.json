@@ -89,6 +89,30 @@
       }
     },
 
+    "photos": {
+      // photos/<block>/<machine> = { img, uid, at, check? }: one photo per broken
+      // report, shrunk on the phone to a small JPEG (well under 200 KB).
+      ".read": "auth != null",
+      "$block": {
+        "$machine": {
+          // Same rate-limit stamp as machine writes. Deleting (when Fixed) is allowed.
+          ".write": "auth != null && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now",
+          ".validate": "!newData.exists() || newData.hasChildren(['img', 'uid', 'at'])",
+          "img":   { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length < 200000" },
+          "uid":   { ".validate": "newData.val() === auth.uid" },
+          "at":    { ".validate": "newData.val() === now" },
+          "check": {
+            // Result of the ILMU photo check, written in the same update.
+            "machine":       { ".validate": "newData.val() === 'washer' || newData.val() === 'dryer' || newData.val() === 'none'" },
+            "visible_fault": { ".validate": "newData.isBoolean()" },
+            "summary":       { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "$other":        { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
     "actions": {
       "$uid": {
         // Each device may only stamp its own entry, with server time,

@@ -24,6 +24,7 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 2 Dec | Rules for owner-only pick-up, one-machine limit, broken reasons, usage counter, and the read rule for your own limit slot | Enforce my teammate Hilmi's suggestions on the server so they can't be bypassed | Security-critical; rules kept with the reviewing tool, as before. ILMUcode wrote all the matching page code |
 | 2 Dec | Rules for Dahlia blocks and the new machine ids (w1-w4, d1-d2) | Server-side checks for the new layout | Same as the other rules. ILMUcode wrote the page changes |
 | 2 Dec | Rules: allow the DEMO block and skip the one-machine limit there | Practice area for testers and judges | Same as the other rules. ILMUcode wrote the page changes |
+| 4 Dec | Rules for report photos (`photos/`) | Size/type limits and owner checks for photos | Same as the other rules. ILMUcode wrote the Worker and the page code |
 | 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 

@@ -18,6 +18,7 @@ Each residence block shares a handful of machines: 3 washers and 1 dryer in each
 - Only the person who started a machine can mark it collected for the first 10 minutes after it finishes.
 - One running washer and one running dryer per person.
 - Two colleges, seven blocks: Tualang 1–3 and Dahlia 1, 2A, 2B, 3. Each block has its own link (`?block=T1` … `?block=D3`) for its QR code.
+- Report a broken machine with a reason and an optional photo, shrunk on the phone before upload. An AI photo check using ILMU's vision model is built in `worker/` and switches on once the Worker is deployed.
 - A **Demo** practice block (`?block=DEMO`) with 1/2/5-minute cycles, so anyone, judges included, can try every feature without touching a real laundry room.
 
 Several of these came from suggestions gathered while testing in Tualang during build week.

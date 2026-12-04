@@ -585,6 +585,9 @@
     // The photo-check worker (Cloudflare). The REPLACE part is swapped
     // for the real worker id right after the worker is deployed.
     const CHECK_URL = "https://kolej-laundry-check.REPLACE.workers.dev/check";
+    // The worker is not deployed yet — while the REPLACE placeholder is
+    // still in the URL, photos are attached without any AI check.
+    const CHECK_ENABLED = !CHECK_URL.includes("REPLACE");
 
     // ---- The ONLY place machine counts live ----
     // Two colleges, each with blocks that have their own machines.
@@ -1384,7 +1387,7 @@
                 (pickedPhoto.check.visible_fault ? " — Visible fault" : " — No visible fault")
               : (pickedPhoto.checkFailed
                   ? "Couldn't check the photo, it will be attached without a check."
-                  : ""));
+                  : "Photo attached."));
       }
       // Report is unusable without a reason, and while the check runs.
       document.getElementById("report-go").disabled =
@@ -1436,6 +1439,12 @@
           pickedPhoto = null;
           renderReportPhotoUI();
           showBanner("Photo too large");
+          return;
+        }
+        if (!CHECK_ENABLED) {
+          // no worker to ask: just attach the photo as it is
+          pickedPhoto = { img: dataUrl, check: null };
+          renderReportPhotoUI();
           return;
         }
         // check === false means "the AI check is still running".
