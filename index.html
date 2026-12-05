@@ -206,6 +206,31 @@
       :root:not([data-theme="light"]) .icon-sun { display: block; }
     }
 
+    /* Language toggle (shows "BM" or "EN") sits next to the theme toggle
+       in one small flex group. Same 44px square, no border, no radius. */
+    .header-actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 8px;
+    }
+    #lang-toggle {
+      width: 44px;                /* big enough for thumbs */
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--header-text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     /* Error banner shown at the top for a few seconds */
     #banner {
       display: none;
@@ -684,16 +709,19 @@
   </noscript>
   <div id="banner"></div>
   <div id="soon-banner"></div>
-  <div id="offline-note" role="status">Reconnecting… status may be out of date</div>
+  <div id="offline-note" role="status" data-i18n="offlineNote">Reconnecting… status may be out of date</div>
 
   <header>
-    <!-- Title left, theme toggle right (flex handles the layout). -->
+    <!-- Title left, theme + language toggles right (flex handles the layout). -->
     <div>
       <h1>Kolej Laundry</h1>
-      <p>Live machine status</p>
+      <p data-i18n="headerTagline">Live machine status</p>
     </div>
-    <!-- Both icons inside; CSS shows the one for the current theme. -->
-    <button id="theme-toggle" aria-label="Toggle dark mode">
+    <div class="header-actions">
+      <!-- Language toggle: shows the language you switch TO. -->
+      <button id="lang-toggle" type="button" data-i18n-aria="langToggleAria">BM</button>
+      <!-- Both icons inside; CSS shows the one for the current theme. -->
+      <button id="theme-toggle" aria-label="Toggle dark mode" data-i18n-aria="themeToggleAria">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
@@ -703,23 +731,25 @@
         <circle cx="12" cy="12" r="4"/>
         <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
       </svg>
-    </button>
+      </button>
+    </div>
   </header>
 
   <!-- College switch on top, then one tab per block of that college. -->
   <nav class="college-row" id="college-row"></nav>
   <nav class="tabs" id="block-tabs"></nav>
   <!-- "Showing last saved status" while the live data loads -->
-  <div id="cache-note">Showing last saved status, connecting…</div>
+  <div id="cache-note" data-i18n="cacheNote">Showing last saved status, connecting…</div>
   <!-- How many machines are usable right now, one line per block. -->
   <div id="summary-line"></div>
 
-  <main id="machines">Loading...</main>
+  <main id="machines" data-i18n="loading">Loading...</main>
   <!-- Runs only in browsers that can't execute ES modules: replaces the
        "Loading..." text above with an upgrade hint. -->
   <script nomodule>
     document.getElementById("machines").textContent =
       "Your browser is too old for Kolej Laundry. Please update it or try Chrome/Safari.";
+    document.getElementById("machines").removeAttribute("data-i18n");
   </script>
 
   <!-- Start-cycle picker: a sheet that slides up over the page.
@@ -727,14 +757,14 @@
   <div id="modal-overlay"></div>
   <div id="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h2 id="modal-title">Start</h2>
-    <div class="modal-label" id="modal-time-label">Time</div>
+    <div class="modal-label" id="modal-time-label" data-i18n="timeLabel">Time</div>
     <div class="pill-row" id="modal-time-pills"></div>
-    <div class="modal-label" id="modal-temp-label">Temperature</div>
+    <div class="modal-label" id="modal-temp-label" data-i18n="tempLabel">Temperature</div>
     <div class="pill-row" id="modal-temp-pills"></div>
     <div class="temp-tip" id="modal-temp-tip" hidden></div>
     <div class="modal-actions">
-      <button id="modal-cancel">Cancel</button>
-      <button id="modal-go" class="btn-go">Start</button>
+      <button id="modal-cancel" data-i18n="cancel">Cancel</button>
+      <button id="modal-go" class="btn-go" data-i18n="start">Start</button>
     </div>
   </div>
 
@@ -745,22 +775,22 @@
     <div class="pill-row" id="report-pills"></div>
     <!-- Optional photo, checked by the AI worker before it is attached -->
     <div id="photo-area">
-      <button id="photo-add" type="button">Add a photo (optional)</button>
+      <button id="photo-add" type="button" data-i18n="photoAdd">Add a photo (optional)</button>
       <input type="file" id="photo-file" accept="image/*" capture="environment" hidden>
       <img id="photo-thumb" alt="" hidden>
       <div id="photo-note" hidden></div>
     </div>
     <div class="modal-actions">
-      <button id="report-cancel">Cancel</button>
-      <button id="report-go" disabled>Report</button>
+      <button id="report-cancel" data-i18n="cancel">Cancel</button>
+      <button id="report-go" disabled data-i18n="report">Report</button>
     </div>
   </div>
 
   <!-- Full-size photo viewer: tap the thumbnail to open, tap again to close. -->
-  <div id="photo-view" role="dialog" aria-label="Report photo"></div>
+  <div id="photo-view" role="dialog" data-i18n-aria="reportPhotoAria" aria-label="Report photo"></div>
 
   <footer>
-    Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine
+    <div data-i18n="footerLine">Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine</div>
     <div id="stats-line"></div>
   </footer>
 
@@ -784,6 +814,370 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getDatabase(app);
+
+    // ---- Bahasa Melayu / English ----
+    // Every visible text comes from t(key). English stays exactly as it
+    // was; ms is casual Malaysian student Malay. Machine names, badges,
+    // buttons, banners, sheets, notifications, prompts — everything.
+    const STRINGS = {
+      en: {
+        headerTagline: "Live machine status",
+        langToggleAria: "Tukar ke Bahasa Melayu",
+        themeToggleAria: "Toggle dark mode",
+        offlineNote: "Reconnecting… status may be out of date",
+        cacheNote: "Showing last saved status, connecting…",
+        loading: "Loading...",
+        timeLabel: "Time",
+        tempLabel: "Temperature",
+        settingLabel: "Setting",
+        cancel: "Cancel",
+        start: "Start",
+        report: "Report",
+        photoAdd: "Add a photo (optional)",
+        reportPhotoAria: "Report photo",
+        footerLine: "Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine",
+
+        // college names that are words (block names like "Tualang 1" stay)
+        collegeTualang: "Tualang",
+        collegeDahlia: "Dahlia",
+        collegeDemo: "Demo",
+
+        // group headings
+        washersHeading: "Washers",
+        dryersHeading: "Dryers",
+
+        // machine names
+        washerName: "Washer {n}",
+        dryerName: "Dryer {n}",
+
+        // card badges
+        badgeFree: "Free",
+        badgeInUse: "In use",
+        badgeFinished: "Finished",
+        badgeBroken: "Broken",
+
+        // card info lines
+        readyToUse: "Ready to use",
+        timeLeft: "{time} left",
+        timeLeftBy: "{time} left · {name}",
+        notStartedInApp: "not started in app",
+        waitingForCollect: "Waiting for {name} to collect",
+        reservedFor: "Reserved for {name}",
+        onlyCanMark: "Only {name} can mark collected for",
+        reportedIssue: "Reported: {issue}",
+        reportedOut: "Reported out of order",
+
+        // card buttons and links
+        doneCollected: "Done, collected",
+        fixed: "Fixed",
+        reportBroken: "Report broken",
+        someonesUsingIt: "Someone's using it",
+        itsFreeStart: "It's free – Start",
+
+        // photo bits on cards
+        photoAlt: "Photo of {name} reported broken",
+        aiPhotoCheck: "AI photo check: {summary}",
+        aiVisibleFault: " — visible fault",
+        aiNoVisibleFault: " — no visible fault",
+
+        // queue panel
+        notifyMe: "Notify me when a {noun} is free",
+        leaveLine: "Leave line",
+        youreInLine: "You're #{n} in line for a {noun}",
+        claimWithin: "{name} is free - claim it within",
+        yourTurnExpired: "Your turn expired",
+        waitingCount: "{n} waiting for {nounPl}",
+        nounWasher: "washer",
+        nounDryer: "dryer",
+        nounWashers: "washers",
+        nounDryers: "dryers",
+
+        // summary line
+        summaryFree: "{free} of {total} {noun} free",
+        practiceTab: "Practice",
+
+        // "Updated X ago"
+        updatedJustNow: "Updated just now",
+        updatedMinAgo: "Updated {n} min ago",
+        updatedHAgo: "Updated {n} h ago",
+        updatedOneDayAgo: "Updated 1 day ago",
+        updatedDaysAgo: "Updated {n} days ago",
+
+        // cycles / settings
+        cycleMin: "{n} min",
+        cycleOneHour: "1 hour",
+        settingNormalHot: "Normal Hot",
+        settingNormalWarm: "Normal Warm",
+        settingPermWarm: "Perm Press Warm",
+        settingDelicateCold: "Delicates Cold",
+        settingCold: "Cold",
+        settingWarm: "Warm",
+        settingHot: "Hot",
+        settingLow: "Low 38°C",
+        settingMedium: "Medium 62°C",
+        settingHigh: "High 78°C",
+        tipLow: "Tumble-dry-low labels",
+        tipMedium: "Sheets and T-shirts",
+        tipHigh: "Towels and jeans",
+
+        // demo notice
+        demoNotice: "Practice area – not a real laundry room. Press anything you like. Cycles here are short so you can see every step.",
+
+        // Start sheet title
+        startMachine: "Start {name}",
+        fixedTime: "30 min",
+
+        // broken-reason sheet
+        whatsWrong: "What's wrong with {name}?",
+        reasonNoStart: "Won't start",
+        reasonNoDrain: "Won't drain",
+        reasonDoor: "Door stuck",
+        reasonOther: "Other",
+
+        // photo sheet texts
+        thumbAlt: "Photo to attach to the report",
+        checkingPhoto: "Checking photo...",
+        photoChecked: "Photo checked: {summary}",
+        photoVisibleFault: " — Visible fault",
+        photoNoVisibleFault: " — No visible fault",
+        photoCheckFailed: "Couldn't check the photo, it will be attached without a check.",
+        photoAttached: "Photo attached.",
+
+        // banners and errors
+        couldntReach: "Couldn't reach the laundry status. Try again.",
+        tooFast: "Too fast - wait 10 seconds and try again",
+        stillConnecting: "Still connecting - one moment",
+        cantConnect: "Can't connect. Check internet.",
+        cantLoadMachines: "Can't load machines. Try again later.",
+        cantLoadQueues: "Can't load waiting lines.",
+        cantLoadActive: "Can't load your machines.",
+        photoTooLarge: "Photo too large",
+        notMachinePhoto: "This doesn't look like a washer or dryer. Photo not attached.",
+        couldntReadPhoto: "Couldn't read that photo",
+        typeNumber: "Type a number from 1 to 90",
+        couldntLeave: "Couldn't leave the line. Try again.",
+        alreadyRunning: "You already have a {type} running",
+
+        // prompts
+        promptName: "Your first name or nickname?",
+        promptMinutes: "How many minutes are left on {name}'s display? (1-90)",
+        confirmFixed: "{name} is fixed and free again?",
+
+        // finishing-soon banner and notifications
+        soonBanner: "Your {name} finishes in {time}. Get ready to collect.",
+        notifySoonTitle: "Laundry almost done",
+        notifySoonBody: "{where} finishes in 3 minutes",
+        notifyDoneBody: "{where} is done. Please collect your laundry.",
+        whereMachine: "{name} in {block}",
+        wherePractice: "Practice {name}",
+
+        // stats line
+        statsOne: "1 cycle started today",
+        statsMany: "{n} cycles started today"
+      },
+      ms: {
+        headerTagline: "Status mesin secara langsung",
+        langToggleAria: "Switch to English",
+        themeToggleAria: "Tukar mod gelap",
+        offlineNote: "Sambung semula… status mungkin tak terkini",
+        cacheNote: "Tunjuk status tersimpan, sedang sambung…",
+        loading: "Memuatkan...",
+        timeLabel: "Masa",
+        tempLabel: "Suhu",
+        settingLabel: "Tetapan",
+        cancel: "Batal",
+        start: "Mula",
+        report: "Lapor",
+        photoAdd: "Tambah gambar (tak wajib)",
+        reportPhotoAria: "Gambar laporan",
+        footerLine: "Mesin basuh 30 minit (RM3) · Pengering 45 minit setiap RM3 · Bayar dekat mesin",
+
+        collegeTualang: "Tualang",
+        collegeDahlia: "Dahlia",
+        collegeDemo: "Demo",
+
+        washersHeading: "Mesin basuh",
+        dryersHeading: "Pengering",
+
+        washerName: "Mesin Basuh {n}",
+        dryerName: "Pengering {n}",
+
+        badgeFree: "Kosong",
+        badgeInUse: "Sedang guna",
+        badgeFinished: "Dah siap",
+        badgeBroken: "Rosak",
+
+        readyToUse: "Sedia digunakan",
+        timeLeft: "{time} lagi",
+        timeLeftBy: "{time} lagi · {name}",
+        notStartedInApp: "tak mula dalam app",
+        waitingForCollect: "Tunggu {name} ambil baju",
+        reservedFor: "Dikhaskan untuk {name}",
+        onlyCanMark: "Hanya {name} boleh tanda dah ambil baju selama",
+        reportedIssue: "Dilaporkan: {issue}",
+        reportedOut: "Dilaporkan rosak",
+
+        doneCollected: "Dah ambil baju",
+        fixed: "Dah baik",
+        reportBroken: "Lapor rosak",
+        someonesUsingIt: "Ada orang guna",
+        itsFreeStart: "Dah kosong – Mula",
+
+        photoAlt: "Gambar {name} yang dilaporkan rosak",
+        aiPhotoCheck: "Semakan AI: {summary}",
+        aiVisibleFault: " — ada kerosakan",
+        aiNoVisibleFault: " — tiada kerosakan",
+
+        notifyMe: "Beritahu saya bila {noun} kosong",
+        leaveLine: "Keluar barisan",
+        youreInLine: "Anda #{n} dalam barisan untuk {noun}",
+        claimWithin: "{name} dah kosong - ambil dalam masa",
+        yourTurnExpired: "Giliran anda dah tamat",
+        waitingCount: "{n} tunggu {nounPl}",
+        nounWasher: "mesin basuh",
+        nounDryer: "pengering",
+        nounWashers: "mesin basuh",
+        nounDryers: "pengering",
+
+        summaryFree: "{free} daripada {total} {noun} kosong",
+        practiceTab: "Latihan",
+
+        updatedJustNow: "Dikemas kini tadi",
+        updatedMinAgo: "Dikemas kini {n} min lalu",
+        updatedHAgo: "Dikemas kini {n} jam lalu",
+        updatedOneDayAgo: "Dikemas kini 1 hari lalu",
+        updatedDaysAgo: "Dikemas kini {n} hari lalu",
+
+        cycleMin: "{n} minit",
+        cycleOneHour: "1 jam",
+        settingNormalHot: "Normal Hot",
+        settingNormalWarm: "Normal Warm",
+        settingPermWarm: "Perm Press Warm",
+        settingDelicateCold: "Delicates Cold",
+        settingCold: "Sejuk",
+        settingWarm: "Suam",
+        settingHot: "Panas",
+        settingLow: "Low 38°C",
+        settingMedium: "Medium 62°C",
+        settingHigh: "High 78°C",
+        tipLow: "Baju berlabel kering suhu rendah",
+        tipMedium: "Cadar dan T-shirt",
+        tipHigh: "Tuala dan seluar jeans",
+
+        demoNotice: "Kawasan latihan – bukan bilik dobi sebenar. Tekan apa-apa je. Kitaran di sini pendek supaya anda boleh nampak setiap langkah.",
+
+        startMachine: "Mula {name}",
+        fixedTime: "30 minit",
+
+        whatsWrong: "Apa masalah {name}?",
+        reasonNoStart: "Tak boleh mula",
+        reasonNoDrain: "Air tak keluar",
+        reasonDoor: "Pintu tersangkut",
+        reasonOther: "Lain-lain",
+
+        thumbAlt: "Gambar untuk dilampirkan pada laporan",
+        checkingPhoto: "Sedang semak gambar...",
+        photoChecked: "Gambar dah disemak: {summary}",
+        photoVisibleFault: " — Ada kerosakan",
+        photoNoVisibleFault: " — Tiada kerosakan",
+        photoCheckFailed: "Tak dapat semak gambar, ia akan dilampirkan tanpa semakan.",
+        photoAttached: "Gambar dilampirkan.",
+
+        couldntReach: "Tak dapat hubungi status dobi. Cuba lagi.",
+        tooFast: "Terlalu cepat - tunggu 10 saat dan cuba lagi",
+        stillConnecting: "Masih sambung - kejap ya",
+        cantConnect: "Tak boleh sambung. Semak internet.",
+        cantLoadMachines: "Tak boleh muatkan mesin. Cuba lagi nanti.",
+        cantLoadQueues: "Tak boleh muatkan barisan tunggu.",
+        cantLoadActive: "Tak boleh muatkan mesin anda.",
+        photoTooLarge: "Gambar terlalu besar",
+        notMachinePhoto: "Nampak macam bukan mesin basuh atau pengering. Gambar tak dilampirkan.",
+        couldntReadPhoto: "Tak dapat baca gambar tu",
+        typeNumber: "Taip nombor 1 hingga 90",
+        couldntLeave: "Tak boleh keluar dari barisan. Cuba lagi.",
+        alreadyRunning: "Anda dah ada {type} yang sedang jalan",
+
+        promptName: "Nama pertama atau nama panggilan anda?",
+        promptMinutes: "Berapa minit lagi pada paparan {name}? (1-90)",
+        confirmFixed: "{name} dah baik dan kosong semula?",
+
+        soonBanner: "{name} anda siap dalam {time}. Bersedia untuk ambil baju.",
+        notifySoonTitle: "Dobi hampir siap",
+        notifySoonBody: "{where} habis dalam 3 minit",
+        notifyDoneBody: "{where} dah siap. Sila ambil baju anda.",
+        whereMachine: "{name} di {block}",
+        wherePractice: "Latihan {name}",
+
+        statsOne: "1 kitaran dimulakan hari ini",
+        statsMany: "{n} kitaran dimulakan hari ini"
+      }
+    };
+
+    // Read once at load: saved choice, else the phone's language.
+    let lang = (navigator.language && navigator.language.toLowerCase().indexOf("ms") === 0) ? "ms" : "en";
+    try {
+      const saved = localStorage.getItem("laundryLang");
+      if (saved === "en" || saved === "ms") lang = saved;
+    } catch (e) { /* storage blocked — fall back to the phone's language */ }
+    document.documentElement.lang = lang;
+
+    // The translated text for a key, with {name}-style placeholders from vars.
+    function t(key, vars) {
+      let s = (STRINGS[lang] && STRINGS[lang][key] !== undefined && STRINGS[lang][key] !== null)
+        ? STRINGS[lang][key]
+        : STRINGS.en[key];
+      if (s === undefined) return key;
+      if (vars) {
+        for (const v in vars) s = s.split("{" + v + "}").join(String(vars[v]));
+      }
+      return s;
+    }
+
+    // Static text in the body markup carries data-i18n / data-i18n-aria.
+    function applyStaticText() {
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+        el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+      });
+    }
+    applyStaticText();
+    // #machines is later rebuilt by render(); its data-i18n only sets the
+    // initial "Loading..." text, so drop it — otherwise a later toggle
+    // would wipe the cards back to "Loading...".
+    const machinesStatic = document.querySelector("#machines[data-i18n]");
+    if (machinesStatic) machinesStatic.removeAttribute("data-i18n");
+
+    // Casual noun used in queue/summary phrases ("a washer", plural forms).
+    // Malay nouns have no plural "s", so ms keys are shared.
+    t.noun = function (type, plural) {
+      const key = type === "washer"
+        ? (plural && lang === "en" ? "nounWashers" : "nounWasher")
+        : (plural && lang === "en" ? "nounDryers" : "nounDryer");
+      return STRINGS[lang][key] !== undefined ? STRINGS[lang][key] : STRINGS.en[key];
+    };
+
+    // The header button shows the language you switch TO.
+    function updateLangToggle() {
+      const btn = document.getElementById("lang-toggle");
+      btn.textContent = lang === "en" ? "BM" : "EN";
+      btn.setAttribute("aria-label", t("langToggleAria"));
+    }
+    updateLangToggle();
+
+    document.getElementById("lang-toggle").addEventListener("click", function () {
+      lang = lang === "en" ? "ms" : "en";
+      try { localStorage.setItem("laundryLang", lang); }
+      catch (e) { /* saving failed — choice lasts only this visit */ }
+      document.documentElement.lang = lang;
+      updateLangToggle();
+      applyStaticText();
+      renderNav();      // block tabs ("Practice" / "Latihan") use t() too
+      render();
+      if (modal.machine !== null) renderPills();
+      if (reportSheet.machine !== null) renderReasonPills();
+    });
 
     // The photo check (ILMU vision model), run by the small function in
     // vercel/api/check.js. If the URL ever contains REPLACE again,
@@ -852,37 +1246,39 @@
       return Number(id.slice(1));
     }
 
-    // The label on a card, e.g. "Washer 2" or "Dryer 1".
+    // The label on a card, e.g. "Washer 2" or "Mesin Basuh 2".
     function machineName(id) {
-      return (machineType(id) === "dryer" ? "Dryer " : "Washer ") + machineNumber(id);
+      return t(machineType(id) === "dryer" ? "dryerName" : "washerName",
+               { n: machineNumber(id) });
     }
 
     // ---- Cycle choices shown in the Start sheet ----
     // Real washers have ONE cycle: 30 min for RM3. Only the setting is
-    // picked — exactly the 4 buttons on the real panel.
+    // picked — exactly the 4 buttons on the real panel. Labels for the
+    // pills come from the STRINGS table (TEMP_LABEL_KEYS below).
     const WASHER_MINUTES = 30;
     const WASHER_SETTINGS = [
-      { temp: "normal-hot",   label: "Normal Hot" },
-      { temp: "normal-warm",  label: "Normal Warm" },
-      { temp: "perm-warm",    label: "Perm Press Warm" },
-      { temp: "delicate-cold", label: "Delicates Cold" }
+      { temp: "normal-hot" },
+      { temp: "normal-warm" },
+      { temp: "perm-warm" },
+      { temp: "delicate-cold" }
     ];
     // Real dryers: 45 or 90 min (RM3 per 45 min, add coins for more) and
     // the three real temperatures, each with a one-line usage tip.
     const DRYER_TIMES = [
-      { minutes: 45, label: "45 min" },
-      { minutes: 90, label: "90 min" }
+      { minutes: 45 },
+      { minutes: 90 }
     ];
     const DRYER_TEMPS = [
-      { temp: "low",    label: "Low 38°C",    tip: "Tumble-dry-low labels" },
-      { temp: "medium", label: "Medium 62°C", tip: "Sheets and T-shirts" },
-      { temp: "high",   label: "High 78°C",   tip: "Towels and jeans" }
+      { temp: "low",    tipKey: "tipLow" },
+      { temp: "medium", tipKey: "tipMedium" },
+      { temp: "high",   tipKey: "tipHigh" }
     ];
     // Practice runs in the DEMO block: 1 / 2 / 5 minutes, same settings.
     const DEMO_TIMES = [
-      { minutes: 1, label: "1 min" },
-      { minutes: 2, label: "2 min" },
-      { minutes: 5, label: "5 min" }
+      { minutes: 1 },
+      { minutes: 2 },
+      { minutes: 5 }
     ];
     // Defaults: washer Normal Warm, dryer 45 min Medium. Index 1 of each
     // settings list happens to be that default.
@@ -1030,7 +1426,7 @@
       }, function () {
         btn.disabled = false;
         btn.removeAttribute("aria-busy");
-        showBanner("Couldn't reach the laundry status. Try again.");
+        showBanner(t("couldntReach"));
       });
     }
 
@@ -1049,7 +1445,7 @@
     function getName() {
       let name = readStoredName();
       if (name) return name;
-      let input = prompt("Your first name or nickname?");
+      let input = prompt(t("promptName"));
       if (input === null) return null;           // user pressed Cancel
       name = input.trim().slice(0, 20);          // clean up + max 20 chars
       if (!name) return null;                    // empty input
@@ -1084,11 +1480,11 @@
 
     // Turn "milliseconds since the last update" into "Updated 12 min ago".
     function agoText(ms) {
-      if (ms < min) return "Updated just now";
-      if (ms < 60 * min) return "Updated " + Math.floor(ms / min) + " min ago";
-      if (ms < 24 * 60 * min) return "Updated " + Math.floor(ms / (60 * min)) + " h ago";
+      if (ms < min) return t("updatedJustNow");
+      if (ms < 60 * min) return t("updatedMinAgo", { n: Math.floor(ms / min) });
+      if (ms < 24 * 60 * min) return t("updatedHAgo", { n: Math.floor(ms / (60 * min)) });
       const days = Math.floor(ms / (24 * 60 * min));
-      return "Updated " + (days === 1 ? "1 day ago" : days + " days ago");
+      return days === 1 ? t("updatedOneDayAgo") : t("updatedDaysAgo", { n: days });
     }
 
     // Build one machine object from the database. A missing node
@@ -1163,14 +1559,14 @@
       // window has fully passed is skipped (expired) and the machine
       // is offered to the next person, starting after their window.
       for (const m of freeMachines) {
-        let t = m.freeSince;
+        let from = m.freeSince;    // (named "from", not "t", so the i18n helper t() isn't shadowed)
         while (qi < queue.length) {
           const e = queue[qi];
-          const start = Math.max(t, e.joinedAt);
+          const start = Math.max(from, e.joinedAt);
           if (now > start + CLAIM_MS) {
             // their 5 minutes are up — skip them on this machine
             if (e.uid === me) result.expired[me] = true;
-            t = start + CLAIM_MS;
+            from = start + CLAIM_MS;
             qi++;
             continue;
           }
@@ -1194,18 +1590,19 @@
 
     // Pretty label for a stored setting. New values match the real panel
     // buttons / temperatures; cold/warm/hot are kept so old records still
-    // show something sensible.
-    const TEMP_LABELS = {
-      "normal-hot": "Normal Hot", "normal-warm": "Normal Warm",
-      "perm-warm": "Perm Press Warm", "delicate-cold": "Delicates Cold",
-      cold: "Cold", warm: "Warm", hot: "Hot",
-      low: "Low 38°C", medium: "Medium 62°C", high: "High 78°C"
+    // show something sensible. Only the DISPLAY goes through t().
+    const TEMP_LABEL_KEYS = {
+      "normal-hot": "settingNormalHot", "normal-warm": "settingNormalWarm",
+      "perm-warm": "settingPermWarm", "delicate-cold": "settingDelicateCold",
+      cold: "settingCold", warm: "settingWarm", hot: "settingHot",
+      low: "settingLow", medium: "settingMedium", high: "settingHigh"
     };
 
     // Broken reasons: value stored in the DB -> text shown on the card.
-    const BROKEN_LABELS = {
-      "no-start": "Won't start", "no-drain": "Won't drain",
-      "door": "Door stuck", "other": "Other"
+    // The stored keys never change; only their labels are translated.
+    const BROKEN_LABEL_KEYS = {
+      "no-start": "reasonNoStart", "no-drain": "reasonNoDrain",
+      "door": "reasonDoor", "other": "reasonOther"
     };
 
     // The "Hot · 45 min" line for a busy card. The duration comes from
@@ -1213,7 +1610,7 @@
     // a temp just gets "" and the line is left out.
     function cycleLine(m) {
       const parts = [];
-      if (TEMP_LABELS[m.temp]) parts.push(TEMP_LABELS[m.temp]);
+      if (TEMP_LABEL_KEYS[m.temp]) parts.push(t(TEMP_LABEL_KEYS[m.temp]));
       if (m.updatedAt && m.endsAt > m.updatedAt) {
         parts.push(cycleLabel(Math.round((m.endsAt - m.updatedAt) / min)));
       }
@@ -1222,8 +1619,8 @@
 
     // Minutes -> the same wording used in the Start sheet.
     function cycleLabel(minutes) {
-      if (minutes === 60) return "1 hour";
-      return minutes + " min";
+      if (minutes === 60) return t("cycleOneHour");
+      return t("cycleMin", { n: minutes });
     }
     // Build the HTML for one machine card. 'id' is the machine's id
     // (like "w2"), used by the buttons to find the machine again.
@@ -1235,63 +1632,69 @@
 
       let badge, info, buttons = "", extras = "";
       if (state === "free") {
-        badge = "Free";
-        info = "Ready to use";
+        badge = t("badgeFree");
+        info = t("readyToUse");
         if (!hold) {
           // normal free machine, anyone may start it
-          buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">Start</button>';
+          buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">' + t("start") + '</button>';
         } else if (hold.mine) {
           // it's my turn — highlight my Start button
-          buttons += '<button class="btn-start mine" data-machine="' + id + '" data-action="start">Start</button>';
+          buttons += '<button class="btn-start mine" data-machine="' + id + '" data-action="start">' + t("start") + '</button>';
         } else {
           // held for someone else — no Start button, just a note.
-          // data-deadline lets the 1-second tick update just this text.
+          // data-deadline + the inner .cd span let the 1-second tick
+          // update just the countdown (not the translated prefix).
           buttons += '<span class="reserved" data-reserved="' + escapeHTML(hold.by) +
-                     '" data-deadline="' + hold.deadline + '">Reserved for ' + escapeHTML(hold.by) +
+                     '" data-deadline="' + hold.deadline + '">' +
+                     escapeHTML(t("reservedFor", { name: hold.by })) +
                      ' · <span class="cd">' + formatTime(hold.deadline - serverNow()) + '</span></span>';
         }
       } else if (state === "busy" && m.other === true) {
         // Busy only because a passer-by reported it. Same timer as a
         // normal busy card (data-ends), but no name and no cycle line,
         // plus a direct Start button for someone standing there.
-        badge = "In use";
+        badge = t("badgeInUse");
         info = '<span class="timer" data-ends="' + m.endsAt + '">' +
-               formatTime(m.endsAt - serverNow()) + '</span> left · not started in app';
-        buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">It\'s free – Start</button>';
+               formatTime(m.endsAt - serverNow()) + '</span>' +
+               t("timeLeft", { time: "" }) + ' · ' + t("notStartedInApp");
+        buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">' + t("itsFreeStart") + '</button>';
       } else if (state === "busy") {
-        badge = "In use";
+        badge = t("badgeInUse");
         // optional "Hot · 45 min" line above the timer (old data: none)
         const line = cycleLine(m);
         const cycle = line ? '<div class="cycle">' + escapeHTML(line) + '</div>' : "";
         // data-ends lets the 1-second tick update just the countdown
         info = cycle + '<span class="timer" data-ends="' + m.endsAt + '">' +
-               formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
+               formatTime(m.endsAt - serverNow()) + '</span>' +
+               t("timeLeftBy", { time: "", name: escapeHTML(m.by) });
       } else if (state === "done") {
-        badge = "Finished";
-        info = "Waiting for " + escapeHTML(m.by) + " to collect";
+        badge = t("badgeFinished");
+        info = escapeHTML(t("waitingForCollect", { name: m.by }));
         // Only the owner may collect during the first 10 minutes.
         // After that anyone can (the laundry needs to keep moving).
         const ownerPickupAt = m.endsAt + 10 * min;
         if (m.uid === me || serverNow() >= ownerPickupAt) {
-          buttons += '<button class="btn-done" data-machine="' + id + '" data-action="done">Done, collected</button>';
+          buttons += '<button class="btn-done" data-machine="' + id + '" data-action="done">' + t("doneCollected") + '</button>';
         } else {
           // someone else's machine: show how long until anyone may collect
           buttons += '<span class="reserved" data-owner-pickup="' + ownerPickupAt +
-                     '" data-owner="' + escapeHTML(m.by) + '">Only ' + escapeHTML(m.by) +
-                     ' can mark collected for <span class="cd">' +
+                     '" data-owner="' + escapeHTML(m.by) + '">' +
+                     escapeHTML(t("onlyCanMark", { name: m.by })) + ' <span class="cd">' +
                      formatTime(ownerPickupAt - serverNow()) + '</span></span>';
         }
       } else {
-        badge = "Broken";
-        info = BROKEN_LABELS[m.issue] ? "Reported: " + BROKEN_LABELS[m.issue] : "Reported out of order";
-        buttons += '<button class="btn-fixed" data-machine="' + id + '" data-action="fixed">Fixed</button>';
+        badge = t("badgeBroken");
+        info = BROKEN_LABEL_KEYS[m.issue]
+          ? escapeHTML(t("reportedIssue", { issue: t(BROKEN_LABEL_KEYS[m.issue]) }))
+          : t("reportedOut");
+        buttons += '<button class="btn-fixed" data-machine="' + id + '" data-action="fixed">' + t("fixed") + '</button>';
       }
       // "Report broken" is a small text link below the main button
       // (not on broken cards — they get Fixed instead).
       let reportLink = "";
       if (state !== "broken") {
         reportLink = '<button class="btn-report" data-machine="' + id +
-                     '" data-action="report">Report broken</button>';
+                     '" data-action="report">' + t("reportBroken") + '</button>';
       }
       // Free card without a hold for someone else: also offer "Someone's
       // using it" (mark busy from the machine's own display). Both small
@@ -1299,7 +1702,7 @@
       let otherLink = "";
       if (state === "free" && (!hold || hold.mine)) {
         otherLink = '<button class="btn-report" data-machine="' + id +
-                    '" data-action="other">Someone\'s using it</button>';
+                    '" data-action="other">' + t("someonesUsingIt") + '</button>';
       }
       const smallLinks = otherLink
         ? '<div class="small-links">' + reportLink + otherLink + '</div>'
@@ -1311,11 +1714,14 @@
       const photoSrc = m.photo ? safePhotoSrc(m.photo.img) : null;
       if (state === "broken" && photoSrc) {
         extras += '<img class="card-photo" src="' + escapeHTML(photoSrc) +
-                  '" data-photo="' + id + '" alt="Photo of ' + escapeHTML(m.name) + ' reported broken">';
+                  '" data-photo="' + id + '" alt="' +
+                  escapeHTML(t("photoAlt", { name: m.name })) + '">';
         if (m.photo.check && m.photo.check.machine) {
-          extras += '<div class="photo-check">AI photo check: ' +
-                    escapeHTML(m.photo.check.summary) +
-                    (m.photo.check.visible_fault ? " — visible fault" : " — no visible fault") +
+          // the summary itself comes from the model in English; only
+          // the label and the fault part are translated
+          extras += '<div class="photo-check">' +
+                    escapeHTML(t("aiPhotoCheck", { summary: m.photo.check.summary })) +
+                    (m.photo.check.visible_fault ? t("aiVisibleFault") : t("aiNoVisibleFault")) +
                     "</div>";
         }
       }
@@ -1348,7 +1754,7 @@
     // 'turns' is what computeTurns() just said about that type.
     function queuePanelHTML(type, turns) {
       const uid = auth.currentUser ? auth.currentUser.uid : null;
-      const label = type === "washer" ? "washer" : "dryer";
+      const label = t.noun(type);   // "washer" / "mesin basuh"
 
       // total people still in line: the waiting ones + the one(s)
       // currently holding a claim on a machine
@@ -1376,29 +1782,30 @@
         // a machine is being held for me right now; data-deadline keeps
         // the countdown fresh without rebuilding the panel
         const a = turns.assignments[mineAssignedId];
-        html += '<div class="queue-claim">' + machineName(mineAssignedId) +
-                ' is free - claim it within <span class="cd" data-deadline="' +
+        html += '<div class="queue-claim">' +
+                escapeHTML(t("claimWithin", { name: machineName(mineAssignedId) })) +
+                ' <span class="cd" data-deadline="' +
                 a.deadline + '">' + formatTime(a.deadline - serverNow()) + '</span></div>';
       } else if (myExpired) {
-        html += '<div class="queue-text">Your turn expired</div>';
+        html += '<div class="queue-text">' + t("yourTurnExpired") + '</div>';
       } else if (myWaiting) {
-        html += '<div class="queue-text">You\'re #' + myWaiting.position +
-                ' in line for a ' + label + '</div>';
+        html += '<div class="queue-text">' +
+                escapeHTML(t("youreInLine", { n: myWaiting.position, noun: label })) + '</div>';
       } else if (freeForMe === 0) {
         // nothing I could use and I'm not in line yet — offer to join
-        html += '<button data-action="join" data-type="' + type + '">Notify me when a ' +
-                label + ' is free</button>';
+        html += '<button data-action="join" data-type="' + type + '">' +
+                escapeHTML(t("notifyMe", { noun: label })) + '</button>';
       }
 
       // "Leave line" whenever I have an entry in the database
       if (concernsMe) {
         html += '<div class="queue-actions">' +
-                  '<button data-action="leave" data-type="' + type + '">Leave line</button>' +
+                  '<button data-action="leave" data-type="' + type + '">' + t("leaveLine") + '</button>' +
                 '</div>';
       }
       if (waitingCount > 0) {
-        html += '<div class="queue-muted">' + waitingCount +
-                (type === "washer" ? ' waiting for washers' : ' waiting for dryers') + '</div>';
+        html += '<div class="queue-muted">' +
+                escapeHTML(t("waitingCount", { n: waitingCount, nounPl: t.noun(type, true) })) + '</div>';
       }
       return html + "</div>";
     }
@@ -1425,10 +1832,11 @@
         const held = Object.keys(typeTurns[type].assignments)
           .filter(function (id) { return typeTurns[type].assignments[id].uid !== me; }).length;
         const free = countFree(type) - held;
-        const noun = (type === "washer" ? "washer" : "dryer") +
-                     (total === 1 ? "" : "s");
-        return "<strong>" + free + "</strong> of " + total +
-               " " + noun + " free";
+        const noun = t.noun(type, total !== 1);
+        // {free} stays a placeholder through t() and escaping, then
+        // becomes the bold number (so it appears exactly once).
+        return escapeHTML(t("summaryFree", { free: "{free}", total: total, noun: noun }))
+               .replace("{free}", "<strong>" + free + "</strong>");
       });
       el.innerHTML = parts.join(" · ");
     }
@@ -1466,22 +1874,25 @@
             const left = m.endsAt - serverNow();
 
             if (left > 0 && left <= 3 * min) {
-              bannerText = "Your " + m.name + " finishes in " + formatTime(left) +
-                           ". Get ready to collect.";
+              bannerText = t("soonBanner", { name: m.name, time: formatTime(left) });
               if (!warnedSoon.has("soon" + block.id + id + m.endsAt)) {
                 warnedSoon.add("soon" + block.id + id + m.endsAt);
                 // In DEMO the block name in notifications reads "Practice".
-                const where = block.demo ? "Practice " + m.name : m.name + " in " + block.name;
-                notifyUser("Laundry almost done",
-                  where + " finishes in 3 minutes");
+                const where = block.demo
+                  ? t("wherePractice", { name: m.name })
+                  : t("whereMachine", { name: m.name, block: block.name });
+                notifyUser(t("notifySoonTitle"),
+                  t("notifySoonBody", { where: where }));
               }
             } else if (left <= 0) {
               // finished: alert once, then stop showing the banner
               if (!warnedSoon.has("end" + block.id + id + m.endsAt)) {
                 warnedSoon.add("end" + block.id + id + m.endsAt);
-                const where = block.demo ? "Practice " + m.name : m.name + " in " + block.name;
-                notifyUser("Laundry almost done",
-                  where + " is done. Please collect your laundry.");
+                const where = block.demo
+                  ? t("wherePractice", { name: m.name })
+                  : t("whereMachine", { name: m.name, block: block.name });
+                notifyUser(t("notifySoonTitle"),
+                  t("notifyDoneBody", { where: where }));
               }
             }
           }
@@ -1509,7 +1920,7 @@
       const saved = statsData && statsData[statsKey()];
       const starts = saved ? (saved.starts || 0) : 0;
       line.textContent = starts > 0
-        ? (starts === 1 ? "1 cycle started today" : starts + " cycles started today")
+        ? t(starts === 1 ? "statsOne" : "statsMany", { n: starts })
         : "";
     }
 
@@ -1564,13 +1975,12 @@
       const block = findBlock(currentBlock);
       // Practice-area notice: plain box, not the red error banner.
       const demoNotice = block.demo
-        ? '<div class="demo-notice">Practice area – not a real laundry room. ' +
-          'Press anything you like. Cycles here are short so you can see every step.</div>'
+        ? '<div class="demo-notice">' + escapeHTML(t("demoNotice")) + '</div>'
         : "";
       // Machine cards in two groups, each under a small heading, with
       // that type's waiting-line panel above the group.
       function groupHTML(type, turns) {
-        return '<h2 class="group-h">' + (type === "washer" ? "Washers" : "Dryers") + "</h2>" +
+        return '<h2 class="group-h">' + t(type === "washer" ? "washersHeading" : "dryersHeading") + "</h2>" +
           queuePanelHTML(type, turns) +
           machineIds(block, type).map(function (id) {
             return cardHTML(machineAt(currentBlock, id), id, turns.assignments[id]);
@@ -1631,7 +2041,7 @@
       const p = update(ref(db), changes);
       p.catch(function () {
         // The rules allow one write per device per 10 seconds.
-        showBanner("Too fast - wait 10 seconds and try again");
+        showBanner(t("tooFast"));
       });
       return p;   // callers use it to re-enable their button
     }
@@ -1665,30 +2075,33 @@
       const settings = modalSettings();
       const isDryer = machineType(modal.machine) === "dryer";
 
-      document.getElementById("modal-title").textContent = "Start " + machineName(modal.machine);
+      document.getElementById("modal-title").textContent = t("startMachine", { name: machineName(modal.machine) });
 
       // Time row: real washers show fixed text, everything else pills.
       const timeRow = document.getElementById("modal-time-pills");
       if (!times) {
-        timeRow.innerHTML = '<div class="fixed-time">30 min</div>';
+        timeRow.innerHTML = '<div class="fixed-time">' + escapeHTML(t("fixedTime")) + '</div>';
       } else {
-        timeRow.innerHTML = times.map(function (t, idx) {
+        timeRow.innerHTML = times.map(function (time, idx) {
           return '<button class="pill' + (idx === modal.time ? " sel" : "") + '" data-group="time" data-idx="' + idx +
-                 '" aria-pressed="' + (idx === modal.time) + '">' + t.label + "</button>";
+                 '" aria-pressed="' + (idx === modal.time) + '">' +
+                 escapeHTML(t("cycleMin", { n: time.minutes })) + "</button>";
         }).join("");
       }
 
       // Setting row: "Temperature" on a dryer, "Setting" on a washer.
-      document.getElementById("modal-temp-label").textContent = isDryer ? "Temperature" : "Setting";
+      document.getElementById("modal-temp-label").textContent =
+        isDryer ? t("tempLabel") : t("settingLabel");
       document.getElementById("modal-temp-pills").innerHTML = settings.map(function (s, idx) {
         return '<button class="pill' + (idx === modal.temp ? " sel" : "") + '" data-group="temp" data-idx="' + idx +
-               '" aria-pressed="' + (idx === modal.temp) + '">' + s.label + "</button>";
+               '" aria-pressed="' + (idx === modal.temp) + '">' +
+               escapeHTML(t(TEMP_LABEL_KEYS[s.temp])) + "</button>";
       }).join("");
 
       // One-line tip under the picked dryer temperature.
       const tip = document.getElementById("modal-temp-tip");
       tip.hidden = !isDryer;
-      if (isDryer) tip.textContent = settings[modal.temp].tip;
+      if (isDryer) tip.textContent = t(settings[modal.temp].tipKey);
     }
 
     function openModal(id) {
@@ -1697,7 +2110,7 @@
       // (Not checked in the DEMO practice block — press anything there.)
       const type = machineType(id);
       if (!isDemo(currentBlock) && myActive && myActive[type] && myActive[type] > serverNow()) {
-        showBanner("You already have a " + type + " running");
+        showBanner(t("alreadyRunning", { type: t.noun(type) }));
         return;
       }
       modal.machine = id;
@@ -1778,10 +2191,10 @@
     // ---- Broken-reason sheet ("What's wrong with it?") ----
     // Same bottom-sheet pattern as the Start sheet, separate ids.
     const REASON_OPTIONS = [
-      { value: "no-start", label: "Won't start" },
-      { value: "no-drain", label: "Won't drain" },
-      { value: "door",     label: "Door stuck" },
-      { value: "other",    label: "Other" }
+      { value: "no-start", key: "reasonNoStart" },
+      { value: "no-drain", key: "reasonNoDrain" },
+      { value: "door",     key: "reasonDoor" },
+      { value: "other",    key: "reasonOther" }
     ];
     let reportSheet = { machine: null, reason: null };   // reason = value or null
     const reportSheetEl = document.getElementById("report-sheet");
@@ -1791,11 +2204,11 @@
     // disabled together with the photo UI (it waits for the AI check).
     function renderReasonPills() {
       document.getElementById("report-title").textContent =
-        "What's wrong with " + machineName(reportSheet.machine) + "?";
+        t("whatsWrong", { name: machineName(reportSheet.machine) });
       document.getElementById("report-pills").innerHTML = REASON_OPTIONS.map(function (opt) {
         const sel = opt.value === reportSheet.reason;
         return '<button class="pill' + (sel ? " sel" : "") + '" data-reason="' + opt.value +
-               '" aria-pressed="' + sel + '">' + opt.label + "</button>";
+               '" aria-pressed="' + sel + '">' + escapeHTML(t(opt.key)) + "</button>";
       }).join("");
     }
 
@@ -1841,15 +2254,15 @@
       photoNoteEl.hidden = !pickedPhoto;
       if (pickedPhoto) {
         photoThumbEl.src = pickedPhoto.img;
-        photoThumbEl.alt = "Photo to attach to the report";
+        photoThumbEl.alt = t("thumbAlt");
         photoNoteEl.textContent = pickedPhoto.check === false
-          ? "Checking photo..."
+          ? t("checkingPhoto")
           : (pickedPhoto.check
-              ? "Photo checked: " + pickedPhoto.check.summary +
-                (pickedPhoto.check.visible_fault ? " — Visible fault" : " — No visible fault")
+              ? t("photoChecked", { summary: pickedPhoto.check.summary }) +
+                (pickedPhoto.check.visible_fault ? t("photoVisibleFault") : t("photoNoVisibleFault"))
               : (pickedPhoto.checkFailed
-                  ? "Couldn't check the photo, it will be attached without a check."
-                  : "Photo attached."));
+                  ? t("photoCheckFailed")
+                  : t("photoAttached")));
       }
       // Report is unusable without a reason, and while the check runs.
       document.getElementById("report-go").disabled =
@@ -1900,7 +2313,7 @@
           // nothing is attached and no check blocks the Report button
           pickedPhoto = null;
           renderReportPhotoUI();
-          showBanner("Photo too large");
+          showBanner(t("photoTooLarge"));
           return;
         }
         if (!CHECK_ENABLED) {
@@ -1919,7 +2332,7 @@
             // not a washer or dryer — the photo is not attached
             pickedPhoto = null;
             renderReportPhotoUI();
-            showBanner("This doesn't look like a washer or dryer. Photo not attached.");
+            showBanner(t("notMachinePhoto"));
           } else if (!verdict) {
             // check failed or timed out: keep the photo, no check
             pickedPhoto.check = null;
@@ -1933,7 +2346,7 @@
       }).catch(function () {
         pickedPhoto = null;
         renderReportPhotoUI();
-        showBanner("Couldn't read that photo");
+        showBanner(t("couldntReadPhoto"));
       });
     });
 
@@ -2057,7 +2470,7 @@
       }
       const p = update(ref(db), changes);
       p.catch(function () {
-        showBanner("Too fast - wait 10 seconds and try again");
+        showBanner(t("tooFast"));
       });
       return p;
     }
@@ -2068,7 +2481,7 @@
       changes["queues/" + currentBlock + "/" + type + "/" + auth.currentUser.uid] = null;
       const p = update(ref(db), changes);
       p.catch(function () {
-        showBanner("Couldn't leave the line. Try again.");
+        showBanner(t("couldntLeave"));
       });
       return p;
     }
@@ -2109,7 +2522,7 @@
 
       // Never write from the saved snapshot — wait for live data.
       if (usingCache) {
-        showBanner("Still connecting - one moment");
+        showBanner(t("stillConnecting"));
         return;
       }
 
@@ -2136,11 +2549,11 @@
         // A passer-by marks a machine busy from its own display.
         // Only allowed while the card really shows Free.
         if (displayState(m) !== "free") return;
-        const input = prompt("How many minutes are left on " + m.name + "'s display? (1-90)");
+        const input = prompt(t("promptMinutes", { name: m.name }));
         if (input === null) return;              // user pressed Cancel
         const minutes = parseInt(input, 10);
         if (!Number.isInteger(minutes) || minutes < 1 || minutes > 90) {
-          showBanner("Type a number from 1 to 90");
+          showBanner(t("typeNumber"));
           return;
         }
         // No name, no temp, no active slot, no stats, no queue change.
@@ -2157,7 +2570,7 @@
         markBusy(btn, setFreeAndClearSlot(currentBlock, id));
       else if (btn.dataset.action === "report") openReportSheet(id);
       else if (btn.dataset.action === "fixed") {
-        if (confirm(m.name + " is fixed and free again?"))
+        if (confirm(t("confirmFixed", { name: m.name })))
           markBusy(btn, setSimple(currentBlock, id, "free"));
       }
 
@@ -2177,17 +2590,20 @@
     // Redraw both rows from the config and the current selection.
     function renderNav() {
       // College switch: quiet text buttons (styled by .college-row).
+      // Names that are words go through t(); block names like
+      // "Tualang 1" are names and stay as they are.
+      const COLLEGE_KEYS = { tualang: "collegeTualang", dahlia: "collegeDahlia", demo: "collegeDemo" };
       collegeRowEl.innerHTML = COLLEGES.map(function (c) {
         return '<button class="' + (c.id === currentCollege ? "sel" : "") +
                '" data-college="' + c.id + '" aria-pressed="' + (c.id === currentCollege) +
-               '">' + c.name + "</button>";
+               '">' + escapeHTML(t(COLLEGE_KEYS[c.id] || c.id)) + "</button>";
       }).join("");
 
       // Block tabs: only the selected college's blocks.
       const college = COLLEGES.find(function (c) { return c.id === currentCollege; });
       blockTabsEl.innerHTML = college.blocks.map(function (b) {
         return '<button class="' + (b.id === currentBlock ? "active" : "") +
-               '" data-block="' + b.id + '">' + b.name + "</button>";
+               '" data-block="' + b.id + '">' + (b.demo ? t("practiceTab") : b.name) + "</button>";
       }).join("");
     }
 
@@ -2235,7 +2651,7 @@
 
     // Sign in silently. Every phone gets its own anonymous uid.
     signInAnonymously(auth).catch(function () {
-      showBanner("Can't connect. Check internet.");
+      showBanner(t("cantConnect"));
     });
 
     // Photos of broken machines in the block being shown. Resubscribed
@@ -2272,7 +2688,7 @@
           render();
         }, function () {
           // Read refused (rules not published, or auth problem).
-          document.getElementById("machines").textContent = "Can't load machines. Try again later.";
+          document.getElementById("machines").textContent = t("cantLoadMachines");
         });
         // Waiting lines, same pattern: one subscription, kept forever.
         onValue(ref(db, "queues"), function (snap) {
@@ -2286,7 +2702,7 @@
           }
           render();
         }, function () {
-          showBanner("Can't load waiting lines.");
+          showBanner(t("cantLoadQueues"));
         });
       // My running-machine slots ({ washer, dryer }), for the
       // one-per-type check when starting a machine.
@@ -2294,7 +2710,7 @@
         myActive = snap.val() || {};
         render();
       }, function () {
-        showBanner("Can't load your machines.");
+        showBanner(t("cantLoadActive"));
       });
       // Today's usage counter, shown in the footer (nice-to-have:
       // a read error is just ignored).
@@ -2315,9 +2731,12 @@
       machinesEl.querySelectorAll("[data-ends]").forEach(function (el) {
         el.textContent = formatTime(Number(el.dataset.ends) - serverNow());
       });
-      // "Reserved for X · m:ss" and my claim countdown
+      // "Reserved for X · m:ss" and my claim countdown: only the inner
+      // .cd number updates, so the translated text around it stays.
+      // (The queue-claim div puts data-deadline on the .cd span itself.)
       machinesEl.querySelectorAll("[data-deadline]").forEach(function (el) {
-        el.textContent = formatTime(Number(el.dataset.deadline) - serverNow());
+        const cd = el.classList.contains("cd") ? el : el.querySelector(".cd");
+        if (cd) cd.textContent = formatTime(Number(el.dataset.deadline) - serverNow());
       });
       // "Only X can mark collected for m:ss"
       machinesEl.querySelectorAll("[data-owner-pickup]").forEach(function (el) {

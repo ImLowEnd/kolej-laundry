@@ -34,6 +34,7 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 6 Dec | Rules for "Someone's using it" (`other: true`: no limit slot, anyone may correct it) | Board stays right when a resident uses a machine without the app | Same as the other rules. ILMUcode wrote the page code for this and for "Updated X ago" |
 | 6 Dec | Photo check moved from Cloudflare to Vercel: `CHECK_URL` set in `index.html`, CSP `connect-src` allows the Vercel address, `vercel/` kept off Firebase Hosting | Cloudflare login kept failing, so the AI photo check was never live | Two config lines. ILMUcode wrote the Vercel function (`vercel/api/check.js`) |
 | 6 Dec | In `vercel/api/check.js`: a log line with ILMU's status code, and a stricter prompt (blank/dark/blurry photo means "none", never guess a fault) | Found the wrong-key 401 from the logs; a blank test image made the model invent a fault | Small debugging fixes while testing the live function |
+| 6 Dec | BM/EN switch review fixes: Malay wording (e.g. "Baju Halaman" -> machine panel names kept in English, "you" -> "anda"), summary number shown twice, "Practice" tab not translated or refreshed on switch | Bugs and wording found while testing every state in both languages | Small fixes during review. ILMUcode built the switch and the translations (114 keys) |
 | 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 
