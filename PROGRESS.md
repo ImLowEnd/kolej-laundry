@@ -24,6 +24,7 @@ Redeploy: `firebase deploy --only hosting,database`
 - 4 Dec: AI photo check built (worker/, ilmu-vision-v1.3 -> glm-5.3 fallback, tested API directly) but NOT live: Cloudflare was degraded, login failed. To switch on: wrangler login, cd worker, wrangler deploy, wrangler secret put ILMU_API_KEY (user pastes key), then set CHECK_URL in index.html. If not done by Sat 5 Dec night, stay photo-only.
 - 4 Dec: Matched real machines from laundry-room photos: washer fixed 30 min (RM3) with panel settings Normal Hot/Normal Warm/Perm Press Warm/Delicates Cold; dryer 45/90 min, Low 38°C/Medium 62°C/High 78°C with fabric tips. Design pass: free-machines summary line, Washers/Dryers headings, small Report broken link, quieter college switch, new footer. Contrast >= 5.5:1. DEPLOYED.
 - 4 Dec: First outside use seen: Dahlia 1 Washer 1 reported 'Door stuck' + 1 real cycle. Ask Hilmi who, get consent + quote.
+- 5 Dec: SECURITY: found stored XSS via photo field (rules only checked prefix). Fixed in rules (pure base64 only, tested: payload refused, real photo OK) + page (validated/escaped src, viewer built with DOM; ILMU audited all innerHTML). Added security headers (CSP, nosniff, X-Frame-Options DENY, HSTS, Referrer/Permissions-Policy), tested on a preview channel first. Compatibility: color-mix/inset fallbacks, noscript + nomodule messages. DEPLOYED, console clean.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
 ## Plan (day by day)

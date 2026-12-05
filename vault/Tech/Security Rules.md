@@ -10,4 +10,6 @@ These live in `database.rules.json` and Firebase checks them on every read and w
 
 I tried to break it: writing without signing in, a 2-hour cycle, an extra field and a made-up block. All four were rejected. Results are in [[Testing Log]].
 
+On 5 Dec I found a hole in my own photo rule: it only checked that the photo text started like a JPEG, so someone could have added HTML after it that would run on everyone's phone. The rule now only accepts pure image data, and the page escapes it as well. The site also sends security headers (a content security policy, no framing, no MIME sniffing).
+
 Related: [[Abuse Protection]]

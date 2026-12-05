@@ -52,11 +52,14 @@
       --paper: #ffffff;
       --accent: #15803d;
       --on-accent: #ffffff;
-      --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
+      /* plain values for browsers without color-mix() (iOS 15 Safari,
+         Chrome < 111); the color-mix() versions are re-applied in the
+         @supports block after the theme rules */
+      --line: #dddee0;
       --danger: #b91c1c;
-      --bg: color-mix(in srgb, var(--ink) 6%, var(--paper));
+      --bg: #f1f2f3;
       --text: var(--ink);
-      --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      --muted: #777c85;
       /* solid fallback-level grey: --muted mixes too light for small text
          on the light background (fails WCAG AA) */
       --muted-strong: #5b616e;
@@ -83,10 +86,10 @@
         --paper: #1a212d;
         --accent: #34d399;
         --on-accent: #0f141c;
-        --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+        --line: #43495a;
         --danger: #f87171;
-        --bg: color-mix(in srgb, var(--paper) 75%, black);
-        --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+        --bg: #333b47;
+        --muted: #a2a9b7;
         --muted-strong: var(--muted);
         --header-bg: var(--bg);
         --header-text: var(--ink);
@@ -107,10 +110,10 @@
       --paper: #1a212d;
       --accent: #34d399;
       --on-accent: #0f141c;
-      --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+      --line: #43495a;
       --danger: #f87171;
-      --bg: color-mix(in srgb, var(--paper) 75%, black);
-      --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      --bg: #333b47;
+      --muted: #a2a9b7;
       --muted-strong: var(--muted);
       --header-bg: var(--bg);
       --header-text: var(--ink);
@@ -123,6 +126,28 @@
       --badge-busy-bg: var(--busy);
       --badge-done-bg: var(--done);
       --badge-broken-bg: var(--broken);
+    }
+    /* Real color-mix() values for modern browsers — identical look.
+       Must come after the theme blocks so it overrides the plain
+       fallbacks above (equal specificity, later wins). */
+    @supports (background: color-mix(in srgb, red 50%, blue)) {
+      :root {
+        --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
+        --bg: color-mix(in srgb, var(--ink) 6%, var(--paper));
+        --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+          --bg: color-mix(in srgb, var(--paper) 75%, black);
+          --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+        }
+      }
+      :root[data-theme="dark"] {
+        --line: color-mix(in srgb, var(--ink) 20%, var(--paper));
+        --bg: color-mix(in srgb, var(--paper) 75%, black);
+        --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+      }
     }
     * { box-sizing: border-box; }
     body {
@@ -213,6 +238,7 @@
       cursor: pointer;
     }
     .college-row button.sel {
+      color: var(--accent);       /* fallback for browsers without color-mix() */
       /* accent mixed with ink so the small text still passes AA */
       color: color-mix(in srgb, var(--accent) 80%, var(--ink));
       font-weight: 600;
@@ -385,6 +411,7 @@
     /* turns green while a machine is being held for me */
     .queue-panel.assigned { border-left-color: var(--free); }
     .queue-claim {
+      background: rgba(21, 128, 61, 0.12);   /* fallback without color-mix() */
       background: color-mix(in srgb, var(--accent) 12%, transparent);
       color: var(--text);
       border-radius: 8px;
@@ -401,6 +428,7 @@
     #modal-overlay {
       display: none;               /* shown by adding the .open class */
       position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;   /* fallback for old browsers */
       inset: 0;                    /* covers the whole screen */
       background: rgba(0, 0, 0, 0.5);
       z-index: 10;
@@ -423,7 +451,7 @@
     /* The sheet sits right after the overlay in the HTML, so "+" shows
        it only while the overlay has the .open class. */
     #modal-overlay.open + #modal-sheet { display: block; }
-    #report-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 10; }
+    #report-overlay { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 10; }
     #report-overlay.open { display: block; }
     /* Bottom sheet for broken reasons, same pattern as the Start sheet */
     #report-sheet {
@@ -468,6 +496,7 @@
     }
     .pill.sel {
       border-color: var(--accent);
+      background: rgba(21, 128, 61, 0.15);   /* fallback without color-mix() */
       background: color-mix(in srgb, var(--accent) 15%, transparent);
       font-weight: 700;
     }
@@ -533,6 +562,7 @@
     /* full-size photo overlay: tap anywhere to close */
     #photo-view {
       position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;   /* fallback for old browsers */
       inset: 0;
       background: rgba(0, 0, 0, 0.85);
       z-index: 30;
@@ -565,9 +595,23 @@
       font-size: 0.8rem;
       padding: 16px;
     }
+
+    /* noscript / too-old-browser message, shown at the very top */
+    .no-js-msg {
+      background: var(--paper);
+      color: var(--text);
+      border-bottom: 1.5px solid var(--line);
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
+  <!-- JavaScript-off message (the app is fully client-rendered). -->
+  <noscript>
+    <div class="no-js-msg">Kolej Laundry needs JavaScript turned on to show live machine status.</div>
+  </noscript>
   <div id="banner"></div>
   <div id="soon-banner"></div>
 
@@ -598,6 +642,12 @@
   <div id="summary-line"></div>
 
   <main id="machines">Loading...</main>
+  <!-- Runs only in browsers that can't execute ES modules: replaces the
+       "Loading..." text above with an upgrade hint. -->
+  <script nomodule>
+    document.getElementById("machines").textContent =
+      "Your browser is too old for Kolej Laundry. Please update it or try Chrome/Safari.";
+  </script>
 
   <!-- Start-cycle picker: a sheet that slides up over the page.
        Lives OUTSIDE #machines so render() never rebuilds it. -->
@@ -863,6 +913,13 @@
         .replace(/'/g, "&#39;");
     }
 
+    // Only trust a photo value from the database if it is a plain JPEG
+    // data URL — anything else could be an XSS payload, not an image.
+    const PHOTO_SRC_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/;
+    function safePhotoSrc(img) {
+      return typeof img === "string" && PHOTO_SRC_RE.test(img) ? img : null;
+    }
+
     // Turn milliseconds into "mm:ss"
     function formatTime(ms) {
       const s = Math.max(0, Math.floor(ms / 1000));
@@ -1055,8 +1112,11 @@
       }
 
       // Optional photo + AI check result, only on broken cards.
-      if (state === "broken" && m.photo && m.photo.img) {
-        extras += '<img class="card-photo" src="' + m.photo.img +
+      // The src is both validated (plain JPEG data URL) and escaped, so
+      // a tampered photo value in the database can't inject HTML.
+      const photoSrc = m.photo ? safePhotoSrc(m.photo.img) : null;
+      if (state === "broken" && photoSrc) {
+        extras += '<img class="card-photo" src="' + escapeHTML(photoSrc) +
                   '" data-photo="' + id + '" alt="Photo of ' + escapeHTML(m.name) + ' reported broken">';
         if (m.photo.check && m.photo.check.machine) {
           extras += '<div class="photo-check">AI photo check: ' +
@@ -1750,13 +1810,20 @@
     // ---- Button actions ----
 
     // Tapping a photo thumbnail on a broken card opens it full size.
+    // The <img> is built with DOM APIs (never innerHTML) because the
+    // photo data comes from the database.
     const photoViewEl = document.getElementById("photo-view");
     document.getElementById("machines").addEventListener("click", function (event) {
       const thumb = event.target.closest("img[data-photo]");
       if (!thumb) return;
       const m = machineAt(currentBlock, thumb.dataset.photo);
-      if (!m || !m.photo || !m.photo.img) return;
-      photoViewEl.innerHTML = '<img src="' + m.photo.img + '" alt="' + thumb.alt + '">';
+      const src = m && m.photo ? safePhotoSrc(m.photo.img) : null;
+      if (!src) return;
+      const big = document.createElement("img");
+      big.src = src;
+      big.alt = thumb.alt;
+      photoViewEl.innerHTML = "";
+      photoViewEl.appendChild(big);
       photoViewEl.classList.add("open");
     });
     // Tapping anywhere on the overlay closes it again.
