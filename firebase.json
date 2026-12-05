@@ -20,7 +20,8 @@
         "**/node_modules/**",
         ".git/**",
         ".firebase/**",
-        "VIDEO_PLAN.md"
+        "VIDEO_PLAN.md",
+        "VIDEO_SCRIPT.md"
       ],
       "headers": [
         {
@@ -102,7 +103,8 @@
         "**/node_modules/**",
         ".git/**",
         ".firebase/**",
-        "VIDEO_PLAN.md"
+        "VIDEO_PLAN.md",
+        "VIDEO_SCRIPT.md"
       ],
       "headers": [
         {
