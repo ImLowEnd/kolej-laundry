@@ -16,7 +16,10 @@
       "worker/**",
       "evidence/**",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      ".git/**",
+      ".firebase/**",
+      "VIDEO_PLAN.md"
     ],
     "headers": [
       {
