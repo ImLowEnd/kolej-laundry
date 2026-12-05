@@ -31,6 +31,7 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 5 Dec | Rule: photo paths must use a real block and machine id; stale-doc fixes (404 title, sitemap date, llms.txt, PROGRESS, vault) | Consistency check before submission | Rules and docs; ILMUcode fixed the summary plural in the page |
 | 5 Dec | Cache-Control headers in `firebase.json` (page always re-checked, images cached 7 days) | Phones were showing an old page after deploys | Hosting config; ILMUcode wrote the page performance changes |
 | 5 Dec | New address kolej-laundry.web.app: second hosting site in `firebase.json`, links in page meta/sitemap/robots/llms/README swapped, `og.png` regenerated, Worker allows the new origin | More professional web address; old one kept working | Mechanical URL swap and config |
+| 6 Dec | Rules for "Someone's using it" (`other: true`: no limit slot, anyone may correct it) | Board stays right when a resident uses a machine without the app | Same as the other rules. ILMUcode wrote the page code for this and for "Updated X ago" |
 | 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 

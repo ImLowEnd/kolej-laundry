@@ -23,7 +23,11 @@
           //    machine needs your active/<uid>/<type> slot empty or expired, and
           //    the same update must fill it with this cycle's end time.
           //    (Skipped in the DEMO practice block.)
-          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('uid').val() !== auth.uid && now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken') && (newData.child('state').val() !== 'busy' || $block === 'DEMO' || ($machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || (!$machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
+          // 4) "Someone's using it" (other: true): a person saw the machine running
+          //    without anyone pressing Start and typed the time on its display.
+          //    It is nobody's cycle, so it uses no active slot, and anyone may
+          //    correct or clear it (owner protection doesn't apply).
+          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('other').val() !== true && data.child('uid').val() !== auth.uid && now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken') && (newData.child('state').val() !== 'busy' || $block === 'DEMO' || newData.child('other').val() === true || ($machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || (!$machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
           ".validate": "$machine.matches(/^(w[1-4]|d[12])$/) && newData.hasChildren(['state', 'uid', 'updatedAt'])",
           "state":     { ".validate": "newData.val() === 'free' || newData.val() === 'busy' || newData.val() === 'broken'" },
           "uid":       { ".validate": "newData.val() === auth.uid" },
@@ -39,6 +43,8 @@
           "by":        { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
           // Why it's broken (only when reporting broken).
           "issue":     { ".validate": "newData.val() === 'no-start' || newData.val() === 'no-drain' || newData.val() === 'door' || newData.val() === 'other'" },
+          // Set only on "Someone's using it" records, only while busy.
+          "other":     { ".validate": "newData.val() === true && newData.parent().child('state').val() === 'busy'" },
           "$other":    { ".validate": false }
         }
       }

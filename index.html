@@ -408,6 +408,19 @@
       margin-top: 4px;
       padding: 8px 0;
     }
+    /* "Report broken" + "Someone's using it" side by side under a card */
+    .small-links {
+      display: flex;
+      flex-wrap: wrap;             /* wraps on narrow phones */
+      align-items: center;
+      gap: 8px;
+    }
+    /* "Updated 12 min ago" line at the bottom of every card */
+    .updated {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
     /* grey text that replaces Start on machines held for someone else */
     .reserved {
       display: flex;
@@ -1047,6 +1060,15 @@
       return m + ":" + String(s % 60).padStart(2, "0");
     }
 
+    // Turn "milliseconds since the last update" into "Updated 12 min ago".
+    function agoText(ms) {
+      if (ms < min) return "Updated just now";
+      if (ms < 60 * min) return "Updated " + Math.floor(ms / min) + " min ago";
+      if (ms < 24 * 60 * min) return "Updated " + Math.floor(ms / (60 * min)) + " h ago";
+      const days = Math.floor(ms / (24 * 60 * min));
+      return "Updated " + (days === 1 ? "1 day ago" : days + " days ago");
+    }
+
     // Build one machine object from the database. A missing node
     // simply means the machine is free. 'id' is like "w2" or "d1".
     function machineAt(blockId, id) {
@@ -1062,6 +1084,7 @@
         by: saved ? saved.by : null,
         temp: saved ? saved.temp : null,
         uid: saved ? saved.uid : null,
+        other: saved ? saved.other === true : false,
         issue: saved ? saved.issue : null,
         updatedAt: saved ? saved.updatedAt : 0,
         photo: photo
@@ -1070,8 +1093,12 @@
 
     // The state the card should show. A busy machine whose time has
     // passed is treated as "done" without changing the stored data.
+    // But a busy record reported by a passer-by (m.other) has no owner
+    // waiting in the app, so when its time passes it is simply free.
     function displayState(m) {
-      if (m.state === "busy" && m.endsAt <= serverNow()) return "done";
+      if (m.state === "busy" && m.endsAt <= serverNow()) {
+        return m.other === true ? "free" : "done";
+      }
       return m.state;
     }
 
@@ -1201,6 +1228,14 @@
                      '" data-deadline="' + hold.deadline + '">Reserved for ' + escapeHTML(hold.by) +
                      ' · <span class="cd">' + formatTime(hold.deadline - serverNow()) + '</span></span>';
         }
+      } else if (state === "busy" && m.other === true) {
+        // Busy only because a passer-by reported it. Same timer as a
+        // normal busy card (data-ends), but no name and no cycle line,
+        // plus a direct Start button for someone standing there.
+        badge = "In use";
+        info = '<span class="timer" data-ends="' + m.endsAt + '">' +
+               formatTime(m.endsAt - serverNow()) + '</span> left · not started in app';
+        buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">It\'s free – Start</button>';
       } else if (state === "busy") {
         badge = "In use";
         // optional "Hot · 45 min" line above the timer (old data: none)
@@ -1236,6 +1271,17 @@
         reportLink = '<button class="btn-report" data-machine="' + id +
                      '" data-action="report">Report broken</button>';
       }
+      // Free card without a hold for someone else: also offer "Someone's
+      // using it" (mark busy from the machine's own display). Both small
+      // links sit in one row.
+      let otherLink = "";
+      if (state === "free" && (!hold || hold.mine)) {
+        otherLink = '<button class="btn-report" data-machine="' + id +
+                    '" data-action="other">Someone\'s using it</button>';
+      }
+      const smallLinks = otherLink
+        ? '<div class="small-links">' + reportLink + otherLink + '</div>'
+        : reportLink;
 
       // Optional photo + AI check result, only on broken cards.
       // The src is both validated (plain JPEG data URL) and escaped, so
@@ -1253,8 +1299,16 @@
       }
 
       // my own machine finishing soon: thicker accent outline
-      const soon = state === "busy" && m.uid === me &&
+      // (never for a passer-by-reported machine — I don't own that one)
+      const soon = state === "busy" && m.uid === me && !m.other &&
                    m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow();
+
+      // "Updated 12 min ago" line at the bottom of every card. The tick
+      // keeps it fresh via data-updated, so it never forces a re-render.
+      const updatedLine = typeof m.updatedAt === "number" && m.updatedAt > 0
+        ? '<div class="updated" data-updated="' + m.updatedAt + '">' +
+          agoText(serverNow() - m.updatedAt) + '</div>'
+        : "";
 
       return '<div class="card ' + state + (soon ? " soon" : "") + '">' +
                '<div class="top"><span class="name">' + m.name + '</span>' +
@@ -1262,7 +1316,8 @@
                '<div class="info">' + info + '</div>' +
                extras +
                (buttons ? '<div class="actions">' + buttons + '</div>' : "") +
-               reportLink +
+               smallLinks +
+               updatedLine +
              '</div>';
     }
 
@@ -1382,7 +1437,9 @@
         for (const block of ALL_BLOCKS) {
           for (const id of allMachineIds(block)) {
             const m = machineAt(block.id, id);
-            if (m.state !== "busy" || m.uid !== me) continue;   // only my machines
+            // only my machines, and never a passer-by-reported one
+            // (reporting it doesn't make me its owner)
+            if (m.state !== "busy" || m.uid !== me || m.other === true) continue;
             const left = m.endsAt - serverNow();
 
             if (left > 0 && left <= 3 * min) {
@@ -1455,7 +1512,7 @@
           // hold only counts while its deadline is in the future
           return id + ":" + displayState(m) + ":" + m.endsAt + ":" +
                  (hold ? hold.uid + "@" + (hold.deadline > serverNow() ? hold.deadline : 0) : "-") +
-                 ":" + (m.uid === me && displayState(m) === "busy" &&
+                 ":" + (m.uid === me && !m.other && displayState(m) === "busy" &&
                         m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow() ? "soon" : "");
         });
         const waiting = turns.waiting.map(function (w) {
@@ -2052,6 +2109,27 @@
       if (!m) return;                             // unknown machine, just ignore
 
       if (btn.dataset.action === "start") openModal(id);
+      else if (btn.dataset.action === "other") {
+        // A passer-by marks a machine busy from its own display.
+        // Only allowed while the card really shows Free.
+        if (displayState(m) !== "free") return;
+        const input = prompt("How many minutes are left on " + m.name + "'s display? (1-90)");
+        if (input === null) return;              // user pressed Cancel
+        const minutes = parseInt(input, 10);
+        if (!Number.isInteger(minutes) || minutes < 1 || minutes > 90) {
+          showBanner("Type a number from 1 to 90");
+          return;
+        }
+        // No name, no temp, no active slot, no stats, no queue change.
+        const p = writeMachine(currentBlock, id, {
+          state: "busy",
+          endsAt: serverNow() + minutes * min,
+          other: true,
+          uid: auth.currentUser.uid,
+          updatedAt: serverTimestamp()
+        });
+        markBusy(btn, p);
+      }
       else if (btn.dataset.action === "done")
         markBusy(btn, setFreeAndClearSlot(currentBlock, id));
       else if (btn.dataset.action === "report") openReportSheet(id);
@@ -2222,6 +2300,10 @@
       machinesEl.querySelectorAll("[data-owner-pickup]").forEach(function (el) {
         const cd = el.querySelector(".cd");
         if (cd) cd.textContent = formatTime(Number(el.dataset.ownerPickup) - serverNow());
+      });
+      // "Updated 12 min ago" on every card
+      machinesEl.querySelectorAll("[data-updated]").forEach(function (el) {
+        el.textContent = agoText(serverNow() - Number(el.dataset.updated));
       });
 
       // the "finishing soon" banner counts down too
