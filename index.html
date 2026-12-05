@@ -8,6 +8,13 @@
   <meta name="description" content="See which washers and dryers are free in Tualang and Dahlia, start a cycle, and join the waiting line. Live on every phone.">
   <link rel="canonical" href="https://laundry-hackaton-1.web.app/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <!-- Warm up the Firebase connections before the scripts start -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
+  <link rel="preconnect" href="https://laundry-hackaton-1-default-rtdb.asia-southeast1.firebasedatabase.app">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js">
   <meta name="theme-color" content="#1d2433">
   <!-- Link preview (WhatsApp, Telegram, etc.) -->
   <meta property="og:type" content="website">
@@ -149,6 +156,9 @@
         --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
       }
     }
+    /* taps fire instantly on old phones (no double-tap zoom delay) */
+    button, a { touch-action: manipulation; }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -274,6 +284,30 @@
       .tabs { gap: 6px; }
       .tabs button { font-size: 0.85rem; padding: 8px 4px; }
     }
+
+    /* "Showing last saved status" note above the summary line */
+    #cache-note {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 8px 16px 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: none;
+    }
+    #cache-note.visible { display: block; }
+
+    /* slim non-red notice while reconnecting to Firebase */
+    #offline-note {
+      display: none;
+      background: rgba(128, 128, 128, 0.18);   /* fallback without color-mix() */
+      background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+      color: var(--text);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 16px;
+    }
+    #offline-note.visible { display: block; }
 
     /* "3 of 4 washers free · ..." directly under the block tabs */
     #summary-line {
@@ -614,6 +648,7 @@
   </noscript>
   <div id="banner"></div>
   <div id="soon-banner"></div>
+  <div id="offline-note" role="status">Reconnecting… status may be out of date</div>
 
   <header>
     <!-- Title left, theme toggle right (flex handles the layout). -->
@@ -638,6 +673,8 @@
   <!-- College switch on top, then one tab per block of that college. -->
   <nav class="college-row" id="college-row"></nav>
   <nav class="tabs" id="block-tabs"></nav>
+  <!-- "Showing last saved status" while the live data loads -->
+  <div id="cache-note">Showing last saved status, connecting…</div>
   <!-- How many machines are usable right now, one line per block. -->
   <div id="summary-line"></div>
 
@@ -853,6 +890,8 @@
     lastBlockByCollege[currentCollege] = currentBlock;
     let blocksData = null;   // latest snapshot of /blocks (null = still loading)
     let queuesData = null;   // latest snapshot of /queues (null = still loading)
+    let usingCache = false;      // showing the saved localStorage snapshot, not live data
+    let queuesFromCache = false; // queuesData still comes from that cache
     let photosData = null;   // latest snapshot of /photos/<currentBlock> (null = none yet)
     let myActive = null;     // my running-machine slots: { washer, dryer }
     let statsData = null;    // latest snapshot of /stats (null = still loading)
@@ -869,6 +908,71 @@
       clockOffset = snap.val() || 0;
     });
 
+    // ---- Saved snapshot for a fast first paint ----
+    // The last live data of a block is kept in localStorage so the page
+    // can show something while Firebase connects. It is NEVER written
+    // back to the database, and buttons stay off until live data
+    // arrives (writes need fresh, rule-checked data).
+    function cacheKey(blockId) { return "laundryCache:" + blockId; }
+    function readCache(blockId) {
+      try {
+        const raw = localStorage.getItem(cacheKey(blockId));
+        if (!raw) return null;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.blocks || !saved.savedAt) return null;
+        if (Date.now() - saved.savedAt > 2 * 60 * min) return null;   // older than 2 hours
+        return saved;
+      } catch (e) { return null; }   // storage blocked or bad JSON
+    }
+    function writeCache(blockId, blocks, queues) {
+      try {
+        localStorage.setItem(cacheKey(blockId), JSON.stringify({
+          savedAt: Date.now(),
+          blocks: blocks,
+          queues: queues
+        }));
+      } catch (e) { /* saving failed — the next visit just loads slower */ }
+    }
+
+    // Show the saved snapshot right away (if we have one) and put the
+    // small "connecting" note above the summary line.
+    function showCacheSnapshot() {
+      const saved = readCache(currentBlock);
+      if (!saved) return;
+      blocksData = saved.blocks;
+      queuesData = saved.queues || {};
+      usingCache = true;
+      queuesFromCache = true;
+      document.getElementById("cache-note").classList.add("visible");
+      render();
+    }
+    // Called when the first LIVE snapshot arrives: swap the cache out.
+    function clearCacheState() {
+      usingCache = false;
+      document.getElementById("cache-note").classList.remove("visible");
+    }
+
+    // ---- "Reconnecting…" notice ----
+    // If we have been online once and then drop for over 3 seconds,
+    // show a slim grey notice until the connection returns.
+    let everConnected = false;
+    let offlineTimer = null;
+    onValue(ref(db, ".info/connected"), function (snap) {
+      const connected = snap.val() === true;
+      const note = document.getElementById("offline-note");
+      if (connected) {
+        everConnected = true;
+        clearTimeout(offlineTimer);
+        note.classList.remove("visible");
+      } else if (everConnected) {
+        // wait 3 seconds before telling the user anything
+        clearTimeout(offlineTimer);
+        offlineTimer = setTimeout(function () {
+          note.classList.add("visible");
+        }, 3000);
+      }
+    });
+
     // Show a red message at the top for 4 seconds.
     let bannerTimer = null;
     function showBanner(message) {
@@ -877,6 +981,22 @@
       el.style.display = "block";
       clearTimeout(bannerTimer);
       bannerTimer = setTimeout(function () { el.style.display = "none"; }, 4000);
+    }
+
+    // Instant tap feedback: disable a button while its write is running.
+    // If the write fails, re-enable it and show the error banner.
+    function markBusy(btn, promise) {
+      if (!btn || !promise || !promise.then) return;
+      btn.disabled = true;           // block double-taps
+      btn.setAttribute("aria-busy", "true");
+      promise.then(function () {
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+      }, function () {
+        btn.disabled = false;
+        btn.removeAttribute("aria-busy");
+        showBanner("Couldn't reach the laundry status. Try again.");
+      });
     }
 
     // localStorage can throw (private mode, blocked cookies), so we wrap it.
@@ -1075,16 +1195,20 @@
           // it's my turn — highlight my Start button
           buttons += '<button class="btn-start mine" data-machine="' + id + '" data-action="start">Start</button>';
         } else {
-          // held for someone else — no Start button, just a note
-          buttons += '<span class="reserved">Reserved for ' + escapeHTML(hold.by) +
-                     ' · ' + formatTime(hold.deadline - serverNow()) + '</span>';
+          // held for someone else — no Start button, just a note.
+          // data-deadline lets the 1-second tick update just this text.
+          buttons += '<span class="reserved" data-reserved="' + escapeHTML(hold.by) +
+                     '" data-deadline="' + hold.deadline + '">Reserved for ' + escapeHTML(hold.by) +
+                     ' · <span class="cd">' + formatTime(hold.deadline - serverNow()) + '</span></span>';
         }
       } else if (state === "busy") {
         badge = "In use";
         // optional "Hot · 45 min" line above the timer (old data: none)
         const line = cycleLine(m);
         const cycle = line ? '<div class="cycle">' + escapeHTML(line) + '</div>' : "";
-        info = cycle + '<span class="timer">' + formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
+        // data-ends lets the 1-second tick update just the countdown
+        info = cycle + '<span class="timer" data-ends="' + m.endsAt + '">' +
+               formatTime(m.endsAt - serverNow()) + '</span> left · ' + escapeHTML(m.by);
       } else if (state === "done") {
         badge = "Finished";
         info = "Waiting for " + escapeHTML(m.by) + " to collect";
@@ -1095,8 +1219,10 @@
           buttons += '<button class="btn-done" data-machine="' + id + '" data-action="done">Done, collected</button>';
         } else {
           // someone else's machine: show how long until anyone may collect
-          buttons += '<span class="reserved">Only ' + escapeHTML(m.by) + ' can mark collected for ' +
-                     formatTime(ownerPickupAt - serverNow()) + '</span>';
+          buttons += '<span class="reserved" data-owner-pickup="' + ownerPickupAt +
+                     '" data-owner="' + escapeHTML(m.by) + '">Only ' + escapeHTML(m.by) +
+                     ' can mark collected for <span class="cd">' +
+                     formatTime(ownerPickupAt - serverNow()) + '</span></span>';
         }
       } else {
         badge = "Broken";
@@ -1169,11 +1295,12 @@
       let html = '<div class="queue-panel' + (mineAssignedId !== null ? " assigned" : "") + '">';
 
       if (mineAssignedId !== null) {
-        // a machine is being held for me right now
+        // a machine is being held for me right now; data-deadline keeps
+        // the countdown fresh without rebuilding the panel
         const a = turns.assignments[mineAssignedId];
         html += '<div class="queue-claim">' + machineName(mineAssignedId) +
-                ' is free - claim it within ' +
-                formatTime(a.deadline - serverNow()) + '</div>';
+                ' is free - claim it within <span class="cd" data-deadline="' +
+                a.deadline + '">' + formatTime(a.deadline - serverNow()) + '</span></div>';
       } else if (myExpired) {
         html += '<div class="queue-text">Your turn expired</div>';
       } else if (myWaiting) {
@@ -1306,6 +1433,40 @@
         : "";
     }
 
+    // ---- Full render: only when something VISIBLE changes ----
+    // render() rebuilds the card list, which replaces buttons mid-tap.
+    // So we call it only for new data, block switches, or a visible
+    // state change (a timer ran out, a queue turn moved) — never just
+    // to update countdown text. A short "signature" string says what
+    // the screen currently shows; if it is unchanged, nothing to do.
+    let lastSignature = "";
+    let signatureNow = false;   // serverNow() at signature-build time
+    function signature() {
+      const me = auth.currentUser ? auth.currentUser.uid : null;
+      const block = findBlock(currentBlock);
+      const parts = [currentBlock, usingCache ? "cache" : "live"];
+      for (const type of ["washer", "dryer"]) {
+        const turns = computeTurns(currentBlock, type);
+        // queue hold owners + waiting positions, all in one string
+        const holds = machineIds(block, type).map(function (id) {
+          const m = machineAt(currentBlock, id);
+          const hold = turns.assignments[id];
+          // "busy|endsAt" changes to "done" when endsAt passes, and a
+          // hold only counts while its deadline is in the future
+          return id + ":" + displayState(m) + ":" + m.endsAt + ":" +
+                 (hold ? hold.uid + "@" + (hold.deadline > serverNow() ? hold.deadline : 0) : "-") +
+                 ":" + (m.uid === me && displayState(m) === "busy" &&
+                        m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow() ? "soon" : "");
+        });
+        const waiting = turns.waiting.map(function (w) {
+          return w.uid + "#" + w.position;
+        });
+        parts.push(type, holds.join(","), waiting.join(","),
+                   turns.expired[me] ? "expired" : "");
+      }
+      return parts.join("|");
+    }
+
     function render() {
       if (!blocksData) return;   // still waiting for the first snapshot
 
@@ -1313,9 +1474,12 @@
       const washerTurns = computeTurns(currentBlock, "washer");
       const dryerTurns = computeTurns(currentBlock, "dryer");
 
-      // Delete my own expired entry once, so I can join again.
-      removeExpiredEntry("washer", washerTurns);
-      removeExpiredEntry("dryer", dryerTurns);
+      // Delete my own expired entry once, so I can join again — but
+      // never from the saved snapshot: cached data is read-only.
+      if (!usingCache) {
+        removeExpiredEntry("washer", washerTurns);
+        removeExpiredEntry("dryer", dryerTurns);
+      }
 
       const block = findBlock(currentBlock);
       // Practice-area notice: plain box, not the red error banner.
@@ -1337,9 +1501,19 @@
         groupHTML("washer", washerTurns) +
         groupHTML("dryer", dryerTurns);
 
+      // While we show the saved snapshot, buttons are visible but
+      // disabled — writes need live, rule-checked data. The next render
+      // after live data arrives rebuilds them enabled.
+      if (usingCache) {
+        document.querySelectorAll("#machines button")
+          .forEach(function (b) { b.disabled = true; });
+      }
+
       updateSummaryLine({ washer: washerTurns, dryer: dryerTurns });
       updateSoonWarnings();
       updateStatsLine();
+
+      lastSignature = signature();   // remember what the screen now shows
     }
 
     // If my entry's turn has fully expired, quietly remove it from the
@@ -1374,10 +1548,12 @@
       changes["blocks/" + blockId + "/" + id] = machine;
       changes["actions/" + auth.currentUser.uid] = serverTimestamp();
       Object.assign(changes, extra || {});
-      update(ref(db), changes).catch(function () {
+      const p = update(ref(db), changes);
+      p.catch(function () {
         // The rules allow one write per device per 10 seconds.
         showBanner("Too fast - wait 10 seconds and try again");
       });
+      return p;   // callers use it to re-enable their button
     }
 
     // ---- Start-cycle sheet ("which time and setting?") ----
@@ -1508,7 +1684,7 @@
         extra["active/" + uid + "/" + type] = endsAt;
         extra["stats/" + statsKey() + "/starts"] = increment(1);
       }
-      writeMachine(currentBlock, id, {
+      const p = writeMachine(currentBlock, id, {
         state: "busy",
         endsAt: endsAt,
         temp: temp,
@@ -1516,6 +1692,7 @@
         uid: uid,
         updatedAt: serverTimestamp()
       }, extra);
+      markBusy(document.getElementById("modal-go"), p);
     });
 
     // ---- Broken-reason sheet ("What's wrong with it?") ----
@@ -1745,19 +1922,21 @@
       const extra = photoChange(currentBlock, id);
       pickedPhoto = null;                           // already going into the update
       closeReportSheet();
-      writeMachine(currentBlock, id, {
+      const p = writeMachine(currentBlock, id, {
         state: "broken",
         issue: reason,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
       }, extra);
+      markBusy(document.getElementById("report-go"), p);
     });
 
     function setSimple(blockId, id, state) {
       // A machine going back to free (Fixed) also clears its photo.
       const extra = {};
       extra[photoPath(blockId, id)] = null;
-      writeMachine(blockId, id, {
+      // return the write's promise so the tapped button can go busy
+      return writeMachine(blockId, id, {
         state: state,
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
@@ -1772,7 +1951,8 @@
       if (!isDemo(blockId)) {
         extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
       }
-      writeMachine(blockId, id, {
+      // return the write's promise so the tapped button can go busy
+      return writeMachine(blockId, id, {
         state: "free",
         uid: auth.currentUser.uid,
         updatedAt: serverTimestamp()
@@ -1795,18 +1975,22 @@
       if (!isDemo(currentBlock)) {
         changes["stats/" + statsKey() + "/joins"] = increment(1);
       }
-      update(ref(db), changes).catch(function () {
+      const p = update(ref(db), changes);
+      p.catch(function () {
         showBanner("Too fast - wait 10 seconds and try again");
       });
+      return p;
     }
 
     // Leave a waiting line. A delete is always allowed — no stamp needed.
     function leaveQueue(type) {
       const changes = {};
       changes["queues/" + currentBlock + "/" + type + "/" + auth.currentUser.uid] = null;
-      update(ref(db), changes).catch(function () {
+      const p = update(ref(db), changes);
+      p.catch(function () {
         showBanner("Couldn't leave the line. Try again.");
       });
+      return p;
     }
 
     // ---- Button actions ----
@@ -1843,19 +2027,37 @@
 
       if (!auth.currentUser || !blocksData) return;   // not ready yet
 
+      // Never write from the saved snapshot — wait for live data.
+      if (usingCache) {
+        showBanner("Still connecting - one moment");
+        return;
+      }
+
       // Queue panel buttons (join / leave a waiting line)
-      if (btn.dataset.action === "join") { joinQueue(btn.dataset.type); render(); return; }
-      if (btn.dataset.action === "leave") { leaveQueue(btn.dataset.type); render(); return; }
+      if (btn.dataset.action === "join") {
+        const p = joinQueue(btn.dataset.type);
+        markBusy(btn, p);
+        render();
+        return;
+      }
+      if (btn.dataset.action === "leave") {
+        const p = leaveQueue(btn.dataset.type);
+        markBusy(btn, p);
+        render();
+        return;
+      }
 
       const id = btn.dataset.machine;
       const m = machineAt(currentBlock, id);
       if (!m) return;                             // unknown machine, just ignore
 
       if (btn.dataset.action === "start") openModal(id);
-      else if (btn.dataset.action === "done") setFreeAndClearSlot(currentBlock, id);
+      else if (btn.dataset.action === "done")
+        markBusy(btn, setFreeAndClearSlot(currentBlock, id));
       else if (btn.dataset.action === "report") openReportSheet(id);
       else if (btn.dataset.action === "fixed") {
-        if (confirm(m.name + " is fixed and free again?")) setSimple(currentBlock, id, "free");
+        if (confirm(m.name + " is fixed and free again?"))
+          markBusy(btn, setSimple(currentBlock, id, "free"));
       }
 
       render();
@@ -1925,6 +2127,11 @@
 
     // ---- Sign in, then listen live ----
 
+    // Paint from the cache immediately (before Firebase connects). This
+    // runs LAST, after every let/function the render path touches, so
+    // nothing is caught half-declared.
+    showCacheSnapshot();
+
     // Sign in silently. Every phone gets its own anonymous uid.
     signInAnonymously(auth).catch(function () {
       showBanner("Can't connect. Check internet.");
@@ -1943,27 +2150,43 @@
       });
     }
 
-    // Only after we have a user do we subscribe to the machine data.
-    let listening = false;                        // subscribe only once
-    onAuthStateChanged(auth, function (user) {
-      if (!user || listening) return;
-      listening = true;
-      // Photos for the block we are starting on.
-      listenPhotos(currentBlock);
-      onValue(ref(db, "blocks"), function (snap) {
-        blocksData = snap.val() || {};            // keep the latest data
-        render();
-      }, function () {
-        // Read refused (rules not published, or auth problem).
-        document.getElementById("machines").textContent = "Can't load machines. Try again later.";
-      });
-      // Waiting lines, same pattern: one subscription, kept forever.
-      onValue(ref(db, "queues"), function (snap) {
-        queuesData = snap.val() || {};
-        render();
-      }, function () {
-        showBanner("Can't load waiting lines.");
-      });
+      // Only after we have a user do we subscribe to the machine data.
+      let listening = false;                        // subscribe only once
+      onAuthStateChanged(auth, function (user) {
+        if (!user || listening) return;
+        listening = true;
+        // Photos for the block we are starting on.
+        listenPhotos(currentBlock);
+        onValue(ref(db, "blocks"), function (snap) {
+          blocksData = snap.val() || {};            // keep the latest data
+          // live data arrived: drop the "saved status" note, save a
+          // fresh copy for the next visit
+          if (usingCache) clearCacheState();
+          if (!queuesFromCache) {
+            writeCache(currentBlock, blocksData, queuesData);
+          } else {
+            // wait for the live queues snapshot so the cache is complete
+            queuesFromCache = false;
+          }
+          render();
+        }, function () {
+          // Read refused (rules not published, or auth problem).
+          document.getElementById("machines").textContent = "Can't load machines. Try again later.";
+        });
+        // Waiting lines, same pattern: one subscription, kept forever.
+        onValue(ref(db, "queues"), function (snap) {
+          queuesData = snap.val() || {};
+          if (queuesFromCache) {
+            // first live queues snapshot: complete the cache with it
+            queuesFromCache = false;
+            writeCache(currentBlock, blocksData, queuesData);
+          } else if (blocksData) {
+            writeCache(currentBlock, blocksData, queuesData);
+          }
+          render();
+        }, function () {
+          showBanner("Can't load waiting lines.");
+        });
       // My running-machine slots ({ washer, dryer }), for the
       // one-per-type check when starting a machine.
       onValue(ref(db, "active/" + user.uid), function (snap) {
@@ -1980,7 +2203,35 @@
       }, function () {});
     });
 
-    setInterval(render, 1000); // refresh timers every second
+    // ---- The 1-second tick: text-only updates, no innerHTML ----
+    // Updates the little countdown numbers in place. If a countdown has
+    // run out (busy -> done, a hold expired), the signature changes and
+    // only then do we do a full render.
+    function tick() {
+      const machinesEl = document.getElementById("machines");
+
+      // countdown on a running machine
+      machinesEl.querySelectorAll("[data-ends]").forEach(function (el) {
+        el.textContent = formatTime(Number(el.dataset.ends) - serverNow());
+      });
+      // "Reserved for X · m:ss" and my claim countdown
+      machinesEl.querySelectorAll("[data-deadline]").forEach(function (el) {
+        el.textContent = formatTime(Number(el.dataset.deadline) - serverNow());
+      });
+      // "Only X can mark collected for m:ss"
+      machinesEl.querySelectorAll("[data-owner-pickup]").forEach(function (el) {
+        const cd = el.querySelector(".cd");
+        if (cd) cd.textContent = formatTime(Number(el.dataset.ownerPickup) - serverNow());
+      });
+
+      // the "finishing soon" banner counts down too
+      updateSoonWarnings();
+
+      // did anything cross a line (timer hit zero, hold expired)?
+      if (blocksData && signature() !== lastSignature) render();
+    }
+
+    setInterval(tick, 1000); // refresh the countdown numbers every second
   </script>
   <script>
     // ---- Dark mode toggle (separate from the Firebase code above) ----
