@@ -8,4 +8,3 @@
 - Mon 7 Dec: final check, submit early
 - Tue 8 Dec: spare morning, deadline 11:59am
 
-Day-to-day tracking is in `PROGRESS.md` in the project folder.

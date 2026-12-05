@@ -14,3 +14,8 @@ vault/.obsidian/cache
 # OS junk
 Thumbs.db
 .DS_Store
+
+# Personal working notes (kept locally, not part of the product)
+CLAUDE.md
+PROGRESS.md
+TESTER_KIT.md

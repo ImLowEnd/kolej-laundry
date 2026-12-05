@@ -69,4 +69,4 @@ ILMUcode was the main build tool and wrote the features. Claude Code was used al
 
 The project wasn't in git for the first day. The early commits were rebuilt from snapshots of `index.html` saved during development, each dated when the snapshot was taken. Everything after that is committed as it happens.
 
-Planning notes and a project map are in [`vault/`](vault/) (an Obsidian vault). Day-by-day progress is in [PROGRESS.md](PROGRESS.md).
+Planning notes and a project map are in [`vault/`](vault/) (an Obsidian vault).
