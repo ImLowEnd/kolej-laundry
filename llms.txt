@@ -3,9 +3,11 @@
 > Live status board and waiting line for the washing machines and dryers in the Tualang (1, 2, 3) and Dahlia (1, 2A, 2B, 3) residence blocks. Opened from a QR code on the laundry room wall.
 
 - Tualang blocks have 3 washers and 1 dryer each; Dahlia blocks have 3-4 washers and 1-2 dryers. Cards show Free, In use (time left), Finished (waiting to be collected) or Broken.
-- Starting a machine: pick time (washer 30/45/60 min, dryer 45/60/90 min) and temperature. No sensors: the app stores the end time and every phone counts down from it.
+- Starting a machine: the same settings as the real machines. Washer: 30 min, Normal Hot / Normal Warm / Perm Press Warm / Delicates Cold. Dryer: 45 or 90 min, Low 38°C / Medium 62°C / High 78°C. No sensors: the app stores the end time and every phone counts down from it.
 - Waiting line: when all machines are busy, tap "Notify me". When one frees up, the first person in line has 5 minutes to claim it.
 - Privacy: only a first name or nickname is stored. No accounts, no email, no tracking.
+- Broken machines: report with a reason and an optional photo.
+- Demo practice block (?block=DEMO) with short cycles for trying every feature.
 - Abuse protection: anonymous sign-in per device, one change per 10 seconds, all writes validated by database rules.
 - Built with plain HTML/CSS/JavaScript and Firebase (free Spark plan) for the ILMUcode "Jom Bina" challenge.
 

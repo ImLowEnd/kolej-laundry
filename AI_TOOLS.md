@@ -28,6 +28,7 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 4 Dec | Rules: accept the real washer settings (normal-hot, normal-warm, perm-warm, delicate-cold) | Match the real machine panel | Same as the other rules. ILMUcode wrote all page changes, incl. the design pass |
 | 5 Dec | Rule fix: photo field must be pure base64 JPEG (closed a stored-XSS hole) | Security bug found in review | Urgent server-side fix; ILMUcode fixed the page side |
 | 5 Dec | Security headers in `firebase.json` (CSP, nosniff, frame, HSTS, referrer, permissions) | Harden the live site | Hosting config, tested on a preview channel before going live |
+| 5 Dec | Rule: photo paths must use a real block and machine id; stale-doc fixes (404 title, sitemap date, llms.txt, PROGRESS, vault) | Consistency check before submission | Rules and docs; ILMUcode fixed the summary plural in the page |
 | 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 

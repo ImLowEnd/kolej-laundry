@@ -10,7 +10,7 @@ Redeploy: `firebase deploy --only hosting,database`
 - 2 Dec: Dark mode (auto + toggle, saved). ILMU wrote, Claude tested.
 - 2 Dec: DEPLOYED to Firebase Hosting. Live Start tested.
 - 2 Dec: Queue (Notify me, #N in line, 5-min claim, Reserved for X, stale >3h ignored). Tested with 2 users. DEPLOYED.
-- 2 Dec: Modes: washer 30/45/60 min Cold/Warm/Hot, dryer 45/60/90 min Low/Medium/High, bottom-sheet picker. Fixed sheet-always-visible bug. DEPLOYED.
+- 2 Dec: Modes (first version, replaced on 4 Dec by the real machine settings): bottom-sheet picker for time and temperature. Fixed sheet-always-visible bug. DEPLOYED.
 - 2 Dec: SEO/polish: meta desc, OG image, canonical, favicon, JSON-LD, custom 404, robots.txt, sitemap.xml, llms.txt. Zero console errors. DEPLOYED.
 - 2 Dec: Design cleanup by ILMU (left header, SVG theme icon, one button style, segmented options, 3-colour palette). Light badge contrast fixed by ILMU (now >= 7:1). DEPLOYED.
 - 2 Dec: Obsidian vault in `vault/` (open as vault; `Project Map.canvas` for presenting). `AI_TOOLS.md` logs all non-ILMU code.
@@ -27,33 +27,31 @@ Redeploy: `firebase deploy --only hosting,database`
 - 5 Dec: SECURITY: found stored XSS via photo field (rules only checked prefix). Fixed in rules (pure base64 only, tested: payload refused, real photo OK) + page (validated/escaped src, viewer built with DOM; ILMU audited all innerHTML). Added security headers (CSP, nosniff, X-Frame-Options DENY, HSTS, Referrer/Permissions-Policy), tested on a preview channel first. Compatibility: color-mix/inset fallbacks, noscript + nomodule messages. DEPLOYED, console clean.
 - 2 Dec: ILMU CLI set up: config in `~/.ilmu/cli/config.json`.
 
-## Plan (day by day)
-| Day | Date | Work | Done when |
-|---|---|---|---|
-| 1 | Wed 2 Dec | Queue + modes + SEO: DONE | Live |
-| 2 | Thu 3 Dec | **Real users** in laundry room (friends + block mates), phones on mobile data. Collect proof. Fix bugs. Check submission format. | Bug list empty or known; rules read |
-| 3 | Fri 4 Dec | Polish: light-mode badge contrast, "offline / reconnecting" notice, empty/first-visit help text. Optional: browser notification when your turn comes. | Polished on phone |
-| 4 | Sat 5 Dec | QR code poster (print A5). Ask college/block office permission to stick it up. Screenshots. | Poster printed |
-| 5 | Sun 6 Dec | **Feature freeze.** Record demo video with a real user. Write submission + README. | Draft written |
-| 6 | Mon 7 Dec | Full test on live link from phone on mobile data. Bug fixes only. Submit early if form allows edits. | Submitted / ready |
-| 7 | Tue 8 Dec | Buffer morning. Final submit **before 12:00**. | Submitted |
+## Plan (what's left)
+| Date | Work | Who |
+|---|---|---|
+| Sat 5 Dec | Real-user proof (consent + screenshots + quotes, Google Form responses). | Hilmi |
+| Sat 5 - Sun 6 Dec | Record the demo video (max 2 min). Test on own phone over mobile data. | You |
+| Sun 6 Dec | **Feature freeze** (own rule). Bug fixes only after this. | All |
+| Mon 7 Dec | Final check of live link. Submit early on hackathon.ilmu.ai; links set to "Anyone with the link can view". | You |
+| Tue 8 Dec | Buffer. Deadline **11:59am**. | You |
+
+Optional: AI photo check (needs Cloudflare login; was degraded 4-5 Dec). Optional: QR poster (needs block office OK).
 
 ## Judging (official, final)
 - Working product 40% · Real user used it 30% · Creativity 20% · Demo video 10%.
 - ILMUcode = main build tool. Any other AI coding use must be logged in `AI_TOOLS.md`.
-- So: get REAL users this week and keep proof (screenshots, short quotes, photo of QR in use).
+- Real users must be outside the team (Hilmi is a teammate) and must agree before their name/screenshot is used.
 
 ## Risks
-- Submission format still not checked (Thu 3 Dec).
 - ILMU API key billing: unknown if it uses the 700M token plan or pay-as-you-go. Check usage page.
-- Posting QR in hostel needs permission.
-- Prankster can clear browser data to get a new anonymous ID and bypass the 10 s limit. Acceptable for now; mention in write-up.
-- Free plan limits (Spark): verify before demo if many users expected.
+- Posting a QR poster in the hostel needs permission.
+- Prankster can clear browser data to get a new anonymous ID and bypass the 10 s limit. Acceptable; mentioned in docs.
+- Free plan limits (Spark): verify before a big demo.
 
-## Broken / open
-- Sharing (organisers 4 Dec): use "Anyone with the link can view" for video/proof links. Private Drive -> hackathon@ilmu.ai after 2pm Mon 7 Dec.
-- DONE 5 Dec: repo pushed to https://github.com/ImLowEnd/kolej-laundry (public, commit email = GitHub no-reply). Push new commits with `git push`.
-- Dahlia: D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d.
+## Notes
+- Repo: https://github.com/ImLowEnd/kolej-laundry (public, commit email = GitHub no-reply). Push with `git push`.
+- Blocks: T1-T3 (Tualang 1-3), D1, D2A, D2B, D3 (Dahlia), DEMO (practice). Machines w1-w4, d1-d2. Counts: Tualang 3w+1d each; D1 4w+2d, D2A 3w+1d, D2B 3w+2d, D3 3w+1d.
 - If `firebase deploy` says "Failed to get instance details", retry later or deploy `--only hosting`.
-- Blocks: Tualang 1, 2, 3 (data keys A/B/C).
-- API key was pasted in chat: rotate it.
+- Sharing (organisers 4 Dec): private Drive -> hackathon@ilmu.ai after 2pm Mon 7 Dec; easiest is "Anyone with the link can view".
+- ILMU API keys were pasted in chat twice: create a fresh key and delete the old ones.

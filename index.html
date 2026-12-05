@@ -1220,8 +1220,10 @@
         const held = Object.keys(typeTurns[type].assignments)
           .filter(function (id) { return typeTurns[type].assignments[id].uid !== me; }).length;
         const free = countFree(type) - held;
+        const noun = (type === "washer" ? "washer" : "dryer") +
+                     (total === 1 ? "" : "s");
         return "<strong>" + free + "</strong> of " + total +
-               (type === "washer" ? " washers" : " dryers") + " free";
+               " " + noun + " free";
       });
       el.innerHTML = parts.join(" · ");
     }
