@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://laundry-hackaton-1.web.app/sitemap.xml
+Sitemap: https://kolej-laundry.web.app/sitemap.xml

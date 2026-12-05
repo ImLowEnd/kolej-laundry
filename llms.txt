@@ -12,4 +12,4 @@
 - Built with plain HTML/CSS/JavaScript and Firebase (free Spark plan) for the ILMUcode "Jom Bina" challenge.
 
 ## Pages
-- [Live app](https://laundry-hackaton-1.web.app/)
+- [Live app](https://kolej-laundry.web.app/)

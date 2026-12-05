@@ -2,7 +2,7 @@
 
 My project for ILMUcode Jom Bina. A live page that shows which washers and dryers are free in the Tualang and Dahlia blocks, with a waiting line when they're all taken.
 
-Live: https://laundry-hackaton-1.web.app
+Live: https://kolej-laundry.web.app
 Deadline: 8 Dec 2026, 11:59am
 
 Start here: [[Problem]], then [[Solution]], then [[Demo Script]].

@@ -6,6 +6,7 @@
 
 // Only these pages may call this worker (our site + local testing).
 const ALLOWED_ORIGINS = [
+  "https://kolej-laundry.web.app",
   "https://laundry-hackaton-1.web.app",
   "http://localhost:8080"
 ];

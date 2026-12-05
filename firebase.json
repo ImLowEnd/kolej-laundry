@@ -1,85 +1,170 @@
 {
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "database.rules.json",
-      ".firebaserc",
-      "CLAUDE.md",
-      "PROGRESS.md",
-      "AI_TOOLS.md",
-      "README.md",
-      "TESTER_KIT.md",
-      ".gitignore",
-      ".claude/**",
-      "vault/**",
-      "worker/**",
-      "evidence/**",
-      "**/.*",
-      "**/node_modules/**",
-      ".git/**",
-      ".firebase/**",
-      "VIDEO_PLAN.md"
-    ],
-    "headers": [
-      {
-        "source": "**",
-        "headers": [
-          {
-            "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-          },
-          {
-            "key": "X-Content-Type-Options",
-            "value": "nosniff"
-          },
-          {
-            "key": "Referrer-Policy",
-            "value": "strict-origin-when-cross-origin"
-          },
-          {
-            "key": "X-Frame-Options",
-            "value": "DENY"
-          },
-          {
-            "key": "Permissions-Policy",
-            "value": "geolocation=(), microphone=(), payment=(), usb=()"
-          },
-          {
-            "key": "Strict-Transport-Security",
-            "value": "max-age=31536000"
-          }
-        ]
-      },
-      {
-        "source": "**/*.@(html)",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "/",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          }
-        ]
-      },
-      {
-        "source": "**/*.@(png|svg|jpg|ico)",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=604800"
-          }
-        ]
-      }
-    ]
-  },
+  "hosting": [
+    {
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "database.rules.json",
+        ".firebaserc",
+        "CLAUDE.md",
+        "PROGRESS.md",
+        "AI_TOOLS.md",
+        "README.md",
+        "TESTER_KIT.md",
+        ".gitignore",
+        ".claude/**",
+        "vault/**",
+        "worker/**",
+        "evidence/**",
+        "**/.*",
+        "**/node_modules/**",
+        ".git/**",
+        ".firebase/**",
+        "VIDEO_PLAN.md"
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "geolocation=(), microphone=(), payment=(), usb=()"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(html)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(png|svg|jpg|ico)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=604800"
+            }
+          ]
+        }
+      ],
+      "site": "kolej-laundry"
+    },
+    {
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "database.rules.json",
+        ".firebaserc",
+        "CLAUDE.md",
+        "PROGRESS.md",
+        "AI_TOOLS.md",
+        "README.md",
+        "TESTER_KIT.md",
+        ".gitignore",
+        ".claude/**",
+        "vault/**",
+        "worker/**",
+        "evidence/**",
+        "**/.*",
+        "**/node_modules/**",
+        ".git/**",
+        ".firebase/**",
+        "VIDEO_PLAN.md"
+      ],
+      "headers": [
+        {
+          "source": "**",
+          "headers": [
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.workers.dev; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+            },
+            {
+              "key": "X-Content-Type-Options",
+              "value": "nosniff"
+            },
+            {
+              "key": "Referrer-Policy",
+              "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "geolocation=(), microphone=(), payment=(), usb=()"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31536000"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(html)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "**/*.@(png|svg|jpg|ico)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=604800"
+            }
+          ]
+        }
+      ],
+      "site": "laundry-hackaton-1"
+    }
+  ],
   "database": {
     "rules": "database.rules.json"
   }

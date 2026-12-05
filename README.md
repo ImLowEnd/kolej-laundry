@@ -2,7 +2,7 @@
 
 Live washer and dryer status for the Tualang and Dahlia residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
 
-**Live:** https://laundry-hackaton-1.web.app
+**Live:** https://kolej-laundry.web.app
 
 ## The problem
 
