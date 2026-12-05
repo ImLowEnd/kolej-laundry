@@ -21,7 +21,8 @@
         ".git/**",
         ".firebase/**",
         "VIDEO_PLAN.md",
-        "VIDEO_SCRIPT.md"
+        "VIDEO_SCRIPT.md",
+        "VIDEO_SCRIPT.pdf"
       ],
       "headers": [
         {
@@ -104,7 +105,8 @@
         ".git/**",
         ".firebase/**",
         "VIDEO_PLAN.md",
-        "VIDEO_SCRIPT.md"
+        "VIDEO_SCRIPT.md",
+        "VIDEO_SCRIPT.pdf"
       ],
       "headers": [
         {
