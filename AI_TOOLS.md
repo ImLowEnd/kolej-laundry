@@ -32,6 +32,8 @@ ILMUcode is the main build tool. This log lists every piece of **code** written 
 | 5 Dec | Cache-Control headers in `firebase.json` (page always re-checked, images cached 7 days) | Phones were showing an old page after deploys | Hosting config; ILMUcode wrote the page performance changes |
 | 5 Dec | New address kolej-laundry.web.app: second hosting site in `firebase.json`, links in page meta/sitemap/robots/llms/README swapped, `og.png` regenerated, Worker allows the new origin | More professional web address; old one kept working | Mechanical URL swap and config |
 | 6 Dec | Rules for "Someone's using it" (`other: true`: no limit slot, anyone may correct it) | Board stays right when a resident uses a machine without the app | Same as the other rules. ILMUcode wrote the page code for this and for "Updated X ago" |
+| 6 Dec | Photo check moved from Cloudflare to Vercel: `CHECK_URL` set in `index.html`, CSP `connect-src` allows the Vercel address, `vercel/` kept off Firebase Hosting | Cloudflare login kept failing, so the AI photo check was never live | Two config lines. ILMUcode wrote the Vercel function (`vercel/api/check.js`) |
+| 6 Dec | In `vercel/api/check.js`: a log line with ILMU's status code, and a stricter prompt (blank/dark/blurry photo means "none", never guess a fault) | Found the wrong-key 401 from the logs; a blank test image made the model invent a fault | Small debugging fixes while testing the live function |
 | 2 Dec | Updated `og.png`, `llms.txt` and README text for Dahlia | Keep previews and docs accurate | Non-code assets and docs |
 | 2 Dec | `firebase.json`, `.firebaserc` | Deploy config | Small config while setting up deploy |
 

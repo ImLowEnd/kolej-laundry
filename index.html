@@ -762,11 +762,10 @@
     const auth = getAuth(app);
     const db = getDatabase(app);
 
-    // The photo-check worker (Cloudflare). The REPLACE part is swapped
-    // for the real worker id right after the worker is deployed.
-    const CHECK_URL = "https://kolej-laundry-check.REPLACE.workers.dev/check";
-    // The worker is not deployed yet — while the REPLACE placeholder is
-    // still in the URL, photos are attached without any AI check.
+    // The photo check (ILMU vision model), run by the small function in
+    // vercel/api/check.js. If the URL ever contains REPLACE again,
+    // photos are attached without any AI check.
+    const CHECK_URL = "https://kolej-laundry-check.vercel.app/api/check";
     const CHECK_ENABLED = !CHECK_URL.includes("REPLACE");
 
     // ---- The ONLY place machine counts live ----
