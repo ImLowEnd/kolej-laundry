@@ -83,6 +83,8 @@
       --badge-busy-bg: #92400e;
       --badge-done-bg: #1d4ed8;
       --badge-broken-bg: #4b5563;
+      /* soft card shadow (a touch stronger in the dark theme below) */
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
     /* Dark theme: follows the phone's setting automatically,
@@ -109,6 +111,7 @@
         --badge-busy-bg: var(--busy);
         --badge-done-bg: var(--done);
         --badge-broken-bg: var(--broken);
+        --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
       }
     }
     /* Dark theme forced by the toggle button. */
@@ -133,6 +136,7 @@
       --badge-busy-bg: var(--busy);
       --badge-done-bg: var(--done);
       --badge-broken-bg: var(--broken);
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
     }
     /* Real color-mix() values for modern browsers — identical look.
        Must come after the theme blocks so it overrides the plain
@@ -177,7 +181,16 @@
       padding: 16px;
       text-align: left;
     }
-    header h1 { margin: 0; font-size: 1.3rem; }
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 svg { flex: 0 0 auto; }
     header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
 
     /* Dark mode toggle. Both SVG icons live inside; CSS shows the one
@@ -291,11 +304,12 @@
     .tabs button {
       flex: 1;
       min-width: 0;                /* let tabs shrink so 4 fit on a 375px phone */
+      min-height: 44px;            /* big enough for thumbs */
       padding: 8px;
       border: 1.5px solid var(--line);
       background: var(--paper);
       color: var(--text);
-      border-radius: 8px;
+      border-radius: 999px;
       font-size: 0.95rem;
       font-weight: 600;
       white-space: nowrap;
@@ -304,6 +318,10 @@
       cursor: pointer;
     }
     .tabs button.active { background: var(--ink); color: var(--paper); }
+    /* motion-safe interactions only */
+    @media (prefers-reduced-motion: no-preference) {
+      .tabs button { transition: background-color 150ms, color 150ms, border-color 150ms; }
+    }
     /* narrow phones: slightly smaller tabs so the row never scrolls sideways */
     @media (max-width: 400px) {
       .tabs { gap: 6px; }
@@ -335,15 +353,33 @@
     #offline-note.visible { display: block; }
 
     /* "3 of 4 washers free · ..." directly under the block tabs.
-       The most useful line on the page, so it reads at full size. */
-    #summary-line {
+       A rounded hero panel with a very subtle accent tint; the strong
+       numbers read big and bold so the line lands at a glance.
+       .summary-wrap centres the 600px column and adds the side
+       padding, so the panel itself can keep its own margins. */
+    .summary-wrap {
       max-width: 600px;
       margin: 0 auto;
-      padding: 10px 16px 0;
+      padding: 0 16px;
+    }
+    #summary-line {
+      margin: 12px 0 0;
+      padding: 14px 16px;
+      background: var(--paper);
+      background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
       color: var(--text);
       font-size: 1rem;
     }
-    #summary-line strong { font-weight: 700; }
+    #summary-line strong {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);      /* fallback for browsers without color-mix() */
+      /* accent mixed with ink so the big number passes AA in both themes */
+      color: color-mix(in srgb, var(--accent) 75%, var(--ink));
+    }
 
     main {
       max-width: 600px;
@@ -354,10 +390,11 @@
     }
     .card {
       background: var(--paper);
-      border-radius: 8px;
+      border-radius: 16px;
       padding: 14px 16px;
       border: 1px solid var(--line);
       border-left: 5px solid var(--free);
+      box-shadow: var(--card-shadow);
     }
     .card.busy   { border-left-color: var(--busy); }
     .card.done   { border-left-color: var(--done); }
@@ -368,15 +405,35 @@
       border-left: 5px solid var(--busy);
     }
 
+    /* machine icon + name in one row; the icon's colour follows the
+       card state through the status variables */
     .top { display: flex; justify-content: space-between; align-items: center; }
-    .name { font-size: 1.15rem; font-weight: 700; }
+    .machine-icon { flex: 0 0 auto; color: var(--free); }
+    .card.busy .machine-icon   { color: var(--busy); }
+    .card.done .machine-icon   { color: var(--done); }
+    .card.broken .machine-icon { color: var(--broken); }
+    .name-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .name { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
     .badge {
       font-size: 0.8rem;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
+      padding: 3px 10px 3px 8px;
+      border-radius: 999px;
       color: var(--badge-text);
       background: var(--badge-free-bg);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    /* small leading status dot */
+    .badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex: 0 0 auto;
     }
     .busy .badge   { background: var(--badge-busy-bg); }
     .done .badge   { background: var(--badge-done-bg); }
@@ -386,6 +443,26 @@
     .timer { font-size: 1.6rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
     /* cycle summary ("Hot · 45 min") above the timer on a busy machine */
     .cycle { margin: 8px 0 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+
+    /* In-use progress bar under the timer: a 6px track with an accent
+       fill whose width is updated every second by tick(). */
+    .progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      margin: 8px 0 0;
+      overflow: hidden;
+    }
+    .progress-fill {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--busy);
+      width: 0%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .progress-fill { transition: width 1s linear; }
+    }
 
     /* Actions column: the one Start/Done/Fixed button takes the full width */
     .actions { display: block; }
@@ -397,7 +474,7 @@
       flex: 1;
       min-height: 44px;           /* big enough for thumbs */
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       font-size: 0.95rem;
       font-weight: 600;
       font-family: inherit;
@@ -487,7 +564,8 @@
       background: var(--paper);
       border: 1.5px solid var(--line);
       border-left: 8px solid var(--busy);
-      border-radius: 8px;
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
       padding: 12px 16px;
       font-size: 0.95rem;
     }
@@ -495,10 +573,11 @@
     /* Waiting-line panels shown above the machine cards */
     .queue-panel {
       background: var(--paper);
-      border-radius: 8px;
+      border-radius: 16px;
       padding: 12px 16px;
       border: 1.5px solid var(--line);
       border-left: 8px solid var(--busy);
+      box-shadow: var(--card-shadow);
       display: grid;
       gap: 8px;
     }
@@ -537,8 +616,9 @@
       margin: 0 auto;
       background: var(--paper);
       color: var(--text);
-      border-radius: 8px 8px 0 0;
-      padding: 16px;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 16px 16px;
+      box-shadow: var(--card-shadow);
       z-index: 11;
       display: none;               /* hidden until the overlay is open */
     }
@@ -557,10 +637,22 @@
       margin: 0 auto;
       background: var(--paper);
       color: var(--text);
-      border-radius: 8px 8px 0 0;
-      padding: 16px;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 16px 16px;
+      box-shadow: var(--card-shadow);
       z-index: 11;
       display: none;
+    }
+    /* small grey grabber bar at the top of each sheet */
+    #modal-sheet::before, #report-sheet::before {
+      content: "";
+      display: block;
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.6;
+      margin: 0 auto 12px;
     }
     #report-overlay.open + #report-sheet { display: block; }
     #modal-title { margin: 0 0 12px; font-size: 1.15rem; font-weight: 700; }
@@ -580,7 +672,7 @@
       min-height: 44px;           /* big enough for thumbs */
       padding: 8px 12px;
       border: 1.5px solid var(--line);
-      border-radius: 8px;
+      border-radius: 12px;
       background: var(--paper);
       color: var(--text);
       font-size: 0.95rem;
@@ -620,7 +712,7 @@
     #photo-add {
       min-height: 44px;            /* same touch size as the other buttons */
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 12px;
       border: 1.5px solid var(--line);
       background: transparent;
       color: var(--text);
@@ -700,6 +792,76 @@
       font-size: 0.95rem;
       font-weight: 600;
     }
+
+    /* ---- Light animations (none of these run with reduced motion) ---- */
+    @media (prefers-reduced-motion: no-preference) {
+      /* the drum of the icon slowly turns while a machine runs */
+      .card.busy .drum {
+        animation: drum-spin 4s linear infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      @keyframes drum-spin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+      }
+
+      /* cards fade + rise on the FIRST render after load only.
+         body.entrance is added before that render and removed ~1s
+         later (see render()), so later re-renders never replay it. */
+      body.entrance .card {
+        animation: card-in 250ms ease-out both;
+        animation-delay: calc(var(--i, 0) * 40ms);
+      }
+      @keyframes card-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: none; }
+      }
+
+      /* buttons: quick press feedback */
+      .actions button, .queue-panel button, .modal-actions button,
+      .pill, #photo-add, .tabs button, #theme-toggle, #lang-toggle {
+        transition: background-color 120ms, color 120ms, border-color 120ms,
+                    filter 120ms, box-shadow 120ms, transform 120ms;
+      }
+      .actions button:active, .queue-panel button:active,
+      .modal-actions button:active, .pill:active, #photo-add:active {
+        transform: scale(0.97);
+      }
+      @media (hover: hover) {
+        .btn-primary:hover, .btn-start:hover, .btn-done:hover, .btn-go:hover,
+        .queue-panel [data-action="join"]:hover {
+          filter: brightness(1.06);
+        }
+      }
+
+      /* bottom sheets slide up; their overlays fade in */
+      #modal-overlay.open, #report-overlay.open {
+        animation: overlay-in 150ms ease-out;
+      }
+      #modal-overlay.open + #modal-sheet,
+      #report-overlay.open + #report-sheet {
+        animation: sheet-up 220ms ease-out;
+      }
+      @keyframes overlay-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+      @keyframes sheet-up {
+        from { transform: translateY(100%); }
+        to   { transform: none; }
+      }
+
+      /* "Finished" badge: one gentle pulse when it appears */
+      .done .badge {
+        animation: badge-pop 400ms ease-out 1;
+      }
+      @keyframes badge-pop {
+        0%   { transform: scale(1); }
+        50%  { transform: scale(1.06); }
+        100% { transform: scale(1); }
+      }
+    }
   </style>
 </head>
 <body>
@@ -714,7 +876,14 @@
   <header>
     <!-- Title left, theme + language toggles right (flex handles the layout). -->
     <div>
-      <h1>Kolej Laundry</h1>
+      <h1><svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="2" width="22" height="24" rx="3"/>
+        <path d="M3 8h22M17 5h4"/>
+        <circle cx="14" cy="17" r="5.5"/>
+        <circle cx="7" cy="5" r="0.6" fill="currentColor"/>
+        <circle cx="10" cy="5" r="0.6" fill="currentColor"/>
+      </svg>Kolej Laundry</h1>
       <p data-i18n="headerTagline">Live machine status</p>
     </div>
     <div class="header-actions">
@@ -741,7 +910,7 @@
   <!-- "Showing last saved status" while the live data loads -->
   <div id="cache-note" data-i18n="cacheNote">Showing last saved status, connecting…</div>
   <!-- How many machines are usable right now, one line per block. -->
-  <div id="summary-line"></div>
+  <div class="summary-wrap"><div id="summary-line"></div></div>
 
   <main id="machines" data-i18n="loading">Loading...</main>
   <!-- Runs only in browsers that can't execute ES modules: replaces the
@@ -1637,6 +1806,35 @@
       if (minutes === 60) return t("cycleOneHour");
       return t("cycleMin", { n: minutes });
     }
+    // Small inline SVG of a machine, shown next to the name on every
+    // card. Washer: round door with a "drum" circle inside; dryer: wider
+    // door and three short "air" lines (the .drum part spins while busy).
+    // Colour comes from currentColor, set per card state by the CSS.
+    // How far a running cycle is, as a width percentage for the progress
+    // fill. Set when the card is built, so a re-render doesn't restart the
+    // bar from 0; tick() then keeps it moving every second.
+    function progressPct(start, ends) {
+      const span = ends - start;
+      const frac = span > 0 ? (serverNow() - start) / span : 1;
+      return (Math.min(1, Math.max(0, frac)) * 100).toFixed(1);
+    }
+
+    function machineIconSVG(id) {
+      const washer = machineType(id) === "washer";
+      // Machine front: body, control-panel line with two knobs and a small
+      // display, then the door. Washer door has a drum with one paddle;
+      // dryer door has three air lines. The .drum part spins while busy.
+      const door = washer
+        ? '<circle cx="14" cy="17" r="5.5"/><g class="drum"><circle cx="14" cy="17" r="2.6"/><path d="M14 14.4v2.6"/></g>'
+        : '<circle cx="14" cy="17" r="5.5"/><g class="drum">' +
+          '<path d="M11.5 15h5M11 17h6M11.5 19h5"/></g>';
+      return '<svg class="machine-icon" viewBox="0 0 28 28" width="40" height="40" fill="none" stroke="currentColor" ' +
+             'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+             '<rect x="3" y="2" width="22" height="24" rx="3"/><path d="M3 8h22M17 5h4"/>' + door +
+             '<circle cx="7" cy="5" r="0.6" fill="currentColor"/>' +
+             '<circle cx="10" cy="5" r="0.6" fill="currentColor"/></svg>';
+    }
+
     // Build the HTML for one machine card. 'id' is the machine's id
     // (like "w2"), used by the buttons to find the machine again.
     // 'hold' (from the queue logic) says a free machine is being kept
@@ -1669,19 +1867,36 @@
         // normal busy card (data-ends), but no name and no cycle line,
         // plus a direct Start button for someone standing there.
         badge = t("badgeInUse");
+        // progress fill under the timer (needs a real start time; old
+        // records without updatedAt just show the countdown)
+        const start = m.updatedAt > 0 && m.endsAt > m.updatedAt ? m.updatedAt : 0;
+        const progress = start
+          ? '<div class="progress" aria-hidden="true"><span class="progress-fill' +
+            '" data-start="' + start + '" data-ends="' + m.endsAt + '" style="width:' + progressPct(start, m.endsAt) + '%"></span></div>'
+          : "";
         info = '<span class="timer" data-ends="' + m.endsAt + '">' +
                formatTime(m.endsAt - serverNow()) + '</span>' +
-               t("timeLeft", { time: "" }) + ' · ' + t("notStartedInApp");
+               t("timeLeft", { time: "" }) + ' · ' + t("notStartedInApp") +
+               progress;
         buttons += '<button class="btn-start" data-machine="' + id + '" data-action="start">' + t("itsFreeStart") + '</button>';
       } else if (state === "busy") {
         badge = t("badgeInUse");
         // optional "Hot · 45 min" line above the timer (old data: none)
         const line = cycleLine(m);
         const cycle = line ? '<div class="cycle">' + escapeHTML(line) + '</div>' : "";
-        // data-ends lets the 1-second tick update just the countdown
+        // data-ends lets the 1-second tick update just the countdown;
+        // the progress fill under it carries data-start/data-ends so the
+        // same tick can widen it as the cycle runs (old records without
+        // a usable start just show the countdown)
+        const start = m.updatedAt > 0 && m.endsAt > m.updatedAt ? m.updatedAt : 0;
+        const progress = start
+          ? '<div class="progress" aria-hidden="true"><span class="progress-fill' +
+            '" data-start="' + start + '" data-ends="' + m.endsAt + '" style="width:' + progressPct(start, m.endsAt) + '%"></span></div>'
+          : "";
         info = cycle + '<span class="timer" data-ends="' + m.endsAt + '">' +
                formatTime(m.endsAt - serverNow()) + '</span>' +
-               t("timeLeftBy", { time: "", name: escapeHTML(m.by) });
+               t("timeLeftBy", { time: "", name: escapeHTML(m.by) }) +
+               progress;
       } else if (state === "done") {
         badge = t("badgeFinished");
         info = escapeHTML(t("waitingForCollect", { name: m.by }));
@@ -1754,8 +1969,9 @@
         : "";
 
       return '<div class="card ' + state + (soon ? " soon" : "") + '">' +
-               '<div class="top"><span class="name">' + m.name + '</span>' +
-               '<span class="badge">' + badge + '</span></div>' +
+               '<div class="top"><span class="name-row">' + machineIconSVG(id) +
+                 '<span class="name">' + m.name + '</span></span>' +
+                 '<span class="badge">' + badge + '</span></div>' +
                '<div class="info">' + info + '</div>' +
                extras +
                (buttons ? '<div class="actions">' + buttons + '</div>' : "") +
@@ -1947,6 +2163,7 @@
     // the screen currently shows; if it is unchanged, nothing to do.
     let lastSignature = "";
     let signatureNow = false;   // serverNow() at signature-build time
+    let entranceDone = false;   // one card-entrance animation per page load
     function signature() {
       const me = auth.currentUser ? auth.currentUser.uid : null;
       const block = findBlock(currentBlock);
@@ -1975,6 +2192,17 @@
 
     function render() {
       if (!blocksData) return;   // still waiting for the first snapshot
+
+      // First paint after load: add the entrance class so this render's
+      // cards fade in (CSS removes the hook and the class ~1s later,
+      // so later re-renders never replay the animation).
+      if (!entranceDone) {
+        entranceDone = true;
+        document.body.classList.add("entrance");
+        setTimeout(function () {
+          document.body.classList.remove("entrance");
+        }, 1000);
+      }
 
       // Work out the queue situation for both types in this block.
       const washerTurns = computeTurns(currentBlock, "washer");
@@ -2005,6 +2233,14 @@
         demoNotice +
         groupHTML("washer", washerTurns) +
         groupHTML("dryer", dryerTurns);
+
+      // stagger index for the one-time entrance animation (set before
+      // the first paint, so the animation-delay applies immediately)
+      if (document.body.classList.contains("entrance")) {
+        document.querySelectorAll("#machines .card").forEach(function (c, i) {
+          c.style.setProperty("--i", i);
+        });
+      }
 
       // While we show the saved snapshot, buttons are visible but
       // disabled — writes need live, rule-checked data. The next render
@@ -2742,9 +2978,20 @@
     function tick() {
       const machinesEl = document.getElementById("machines");
 
-      // countdown on a running machine
+      // countdown on a running machine (the progress fill also carries
+      // data-ends, but its width — not text — is updated below)
       machinesEl.querySelectorAll("[data-ends]").forEach(function (el) {
+        if (el.classList.contains("progress-fill")) return;
         el.textContent = formatTime(Number(el.dataset.ends) - serverNow());
+      });
+      // in-use progress bars: widen the fill as the cycle runs
+      // (progress = (now - start) / (endsAt - start), clamped to 0..1)
+      machinesEl.querySelectorAll(".progress-fill").forEach(function (el) {
+        const start = Number(el.dataset.start);
+        const ends = Number(el.dataset.ends);
+        const span = ends - start;
+        const frac = span > 0 ? (serverNow() - start) / span : 1;
+        el.style.width = (Math.min(1, Math.max(0, frac)) * 100).toFixed(1) + "%";
       });
       // "Reserved for X · m:ss" and my claim countdown: only the inner
       // .cd number updates, so the translated text around it stays.
