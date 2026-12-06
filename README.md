@@ -19,7 +19,7 @@ Each residence block shares a handful of machines: 3 washers and 1 dryer in each
 - Every phone shows the same countdown and updates within a second.
 - All busy? Tap "Notify me" to join the line. When a machine frees up, the first person gets 5 minutes to claim it, and everyone else sees it as reserved.
 - A warning 3 minutes before your own cycle ends.
-- Only the person who started a machine can mark it collected for the first 10 minutes after it finishes.
+- Only the person who started a machine can mark it collected for the first 10 minutes after it finishes. If nobody presses Done, the machine counts as free again 60 minutes after it finished.
 - One running washer and one running dryer per person.
 - Two colleges, seven blocks: Tualang 1–3 and Dahlia 1, 2A, 2B, 3. Each block has its own link (`?block=T1` … `?block=D3`) for its QR code.
 - Report a broken machine with a reason and an optional photo, shrunk on the phone before upload. ILMU's vision model checks the photo: a picture that isn't a washer or dryer is refused, and the card shows a one-line AI summary (for example "error code on display"). It runs in a small Vercel function (`vercel/api/check.js`) that keeps the ILMU key secret, accepts calls only from this site, and limits each address to 5 checks a minute. (`worker/` is the earlier Cloudflare version, not used.)

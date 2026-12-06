@@ -1513,11 +1513,27 @@
     // passed is treated as "done" without changing the stored data.
     // But a busy record reported by a passer-by (m.other) has no owner
     // waiting in the app, so when its time passes it is simply free.
+    // And if the owner never presses Done, we assume the clothes are gone
+    // 60 minutes after the cycle ended, so the machine counts as free again
+    // (summary line and waiting line) instead of "Finished" forever.
+    const DONE_TO_FREE_MS = 60 * 60 * 1000;
     function displayState(m) {
       if (m.state === "busy" && m.endsAt <= serverNow()) {
-        return m.other === true ? "free" : "done";
+        if (m.other === true) return "free";
+        return serverNow() >= m.endsAt + DONE_TO_FREE_MS ? "free" : "done";
       }
       return m.state;
+    }
+
+    // When a free machine became free, for the waiting line. A Done or
+    // Fixed press stores that time in updatedAt; a machine that went free
+    // by itself (passer-by time ran out, or Finished for 60 min) became
+    // free at endsAt (+60 min), not when its cycle was started.
+    function freeSinceOf(m) {
+      if (m.state === "busy") {
+        return m.other === true ? m.endsAt : m.endsAt + DONE_TO_FREE_MS;
+      }
+      return m.updatedAt || 0;
     }
 
     // ---- Waiting-line "whose turn is it" logic ----
@@ -1531,11 +1547,10 @@
       const ids = machineIds(block, type);
 
       // Free machines of this type, oldest-free first.
-      // freeSince is the machine's stored updatedAt (0 if missing).
+      // freeSince comes from freeSinceOf() (0 if the machine has no record).
       const freeMachines = ids
         .map(function (id) {
-          const saved = blocksData && blocksData[blockId] && blocksData[blockId][id];
-          return { id: id, freeSince: saved ? (saved.updatedAt || 0) : 0 };
+          return { id: id, freeSince: freeSinceOf(machineAt(blockId, id)) };
         })
         .filter(function (m) { return displayState(machineAt(blockId, m.id)) === "free"; })
         .sort(function (a, b) { return a.freeSince - b.freeSince; });
