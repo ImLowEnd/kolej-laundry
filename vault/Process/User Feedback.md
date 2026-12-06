@@ -15,6 +15,6 @@ What I didn't build, and why:
 Feedback from residents who aren't on the team goes below as it comes in, since that's what counts as real use for judging.
 
 ## From residents
-On 6 Dec Hilmi ran a Google Form about the laundry machines. Seven residents from six blocks answered and agreed to have their first names used: Haiman, Amel, Alya, Amni, Afif, Huda and Alif. Washers got 4.3/5 on average and dryers 3.0/5: damp clothes and a long dryer queue were the complaints. Full table in `REAL_USERS.md`.
+On 6 Dec Hilmi ran a Google Form about the laundry machines. Seven residents from six blocks answered: Haiman, Alya and Afif (who agreed to be named and to appear in the video) and four more listed as Resident A to D. Washers got 4.3/5 on average and dryers 3.0/5: damp clothes and a long dryer queue were the complaints. Full table in `REAL_USERS.md`.
 
 Related: [[Judging]], [[Waiting Line]], [[Abuse Protection]]
