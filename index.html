@@ -85,6 +85,7 @@
       --badge-broken-bg: #4b5563;
       /* soft card shadow (a touch stronger in the dark theme below) */
       --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.05);
+      --card-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.07), 0 8px 20px rgba(0, 0, 0, 0.09);
     }
 
     /* Dark theme: follows the phone's setting automatically,
@@ -112,6 +113,7 @@
         --badge-done-bg: var(--done);
         --badge-broken-bg: var(--broken);
         --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
+        --card-shadow-hover: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.3);
       }
     }
     /* Dark theme forced by the toggle button. */
@@ -137,6 +139,7 @@
       --badge-done-bg: var(--done);
       --badge-broken-bg: var(--broken);
       --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.2);
+      --card-shadow-hover: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.3);
     }
     /* Real color-mix() values for modern browsers — identical look.
        Must come after the theme blocks so it overrides the plain
@@ -860,6 +863,106 @@
         0%   { transform: scale(1); }
         50%  { transform: scale(1.06); }
         100% { transform: scale(1); }
+      }
+
+      /* ---- More light polish: hover lift, press, one-shot pops ---- */
+
+      /* Cards lift a touch on hover and the shadow deepens slightly;
+         the machine icon tilts. The entrance is an animation, so the
+         transform transition here never fights it. Hover devices only. */
+      @media (hover: hover) {
+        .card {
+          transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+        }
+        .card:hover {
+          transform: translateY(-2px);
+          box-shadow: var(--card-shadow-hover);
+        }
+        .name-row svg { transition: transform 200ms ease-out; }
+        .card:hover .name-row svg { transform: rotate(-6deg) scale(1.05); }
+
+        /* outline buttons + inactive block tabs: faint ink tint */
+        .btn-secondary:hover, .btn-fixed:hover, #modal-cancel:hover,
+        .queue-panel [data-action="leave"]:hover {
+          background: rgba(0, 0, 0, 0.06);   /* fallback without color-mix() */
+          background: color-mix(in srgb, var(--ink) 6%, transparent);
+        }
+        .tabs button:not(.active):hover {
+          background: var(--paper);          /* fallback without color-mix() */
+          background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+        }
+        /* primary buttons rise a hair (brightness stays as set above) */
+        .btn-primary:hover, .btn-start:hover, .btn-done:hover, .btn-go:hover,
+        .queue-panel [data-action="join"]:hover {
+          transform: translateY(-1px);
+        }
+
+        /* the theme icon leans toward the press */
+        #theme-toggle:hover svg { transform: rotate(20deg); }
+
+        /* small text links: underline that grows from the left. The plain
+           :focus-visible underline from the base styles still shows for
+           keyboard users; the text underline is dropped on hover so the
+           gradient line never doubles up. */
+        footer a, .btn-report {
+          background-image: linear-gradient(currentColor, currentColor);
+          background-repeat: no-repeat;
+          background-position: 0 100%;
+          background-size: 0% 1px;
+        }
+        footer a { transition: background-size 200ms ease-out; }
+        footer a:hover, .btn-report:hover {
+          background-size: 100% 1px;
+          text-decoration: none;
+        }
+      }
+
+      /* press feedback for the controls the rule above missed */
+      .tabs button:active, .college-row button:active, .btn-report:active,
+      .queue-panel [data-action="join"]:active {
+        transform: scale(0.97);
+      }
+      #theme-toggle:active, #lang-toggle:active, .pill:active {
+        transform: scale(0.95);
+      }
+      /* tween the press for buttons that had no transition yet */
+      .college-row button { transition: transform 120ms ease-out; }
+      .btn-report {
+        transition: transform 120ms ease-out, background-size 200ms ease-out;
+      }
+
+      /* the theme icon spins once while the toggle is pressed */
+      #theme-toggle svg { transition: transform 200ms ease-out; }
+      #theme-toggle:active svg {
+        transform: rotate(360deg);
+        transition: transform 400ms ease-out;
+      }
+
+      /* a pill pops a touch each time it is picked (renderPills rebuilds
+         the row on every tap, so the animation replays on each pick) */
+      .pill.sel { animation: pill-pop 220ms ease-out 1; }
+      @keyframes pill-pop {
+        0%   { transform: scale(1); }
+        50%  { transform: scale(1.06); }
+        100% { transform: scale(1); }
+      }
+
+      /* the top banner slides down + fades in whenever it is shown */
+      #banner:not(:empty) { animation: banner-in 220ms ease-out 1; }
+      @keyframes banner-in {
+        from { opacity: 0; transform: translateY(-8px); }
+        to   { opacity: 1; transform: none; }
+      }
+
+      /* summary panel rides in with the first card render */
+      body.entrance .summary-wrap { animation: card-in 250ms ease-out both; }
+
+      /* the keyboard focus ring eases in (outline colour/width untouched;
+         the list repeats the shared button transitions so nothing is lost) */
+      button:focus-visible {
+        transition: background-color 120ms, color 120ms, border-color 120ms,
+                    filter 120ms, box-shadow 120ms, transform 120ms,
+                    outline-offset 120ms ease-out;
       }
     }
   </style>
