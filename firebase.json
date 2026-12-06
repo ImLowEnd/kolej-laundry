@@ -23,7 +23,8 @@
         ".firebase/**",
         "VIDEO_PLAN.md",
         "VIDEO_SCRIPT.md",
-        "VIDEO_SCRIPT.pdf"
+        "VIDEO_SCRIPT.pdf",
+        "SHOT_LIST.md"
       ],
       "headers": [
         {
@@ -108,7 +109,8 @@
         ".firebase/**",
         "VIDEO_PLAN.md",
         "VIDEO_SCRIPT.md",
-        "VIDEO_SCRIPT.pdf"
+        "VIDEO_SCRIPT.pdf",
+        "SHOT_LIST.md"
       ],
       "headers": [
         {
