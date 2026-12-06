@@ -8,4 +8,6 @@ Phone clocks can be a bit off, so the page asks Firebase how far its clock is fr
 
 When the end time passes, every phone switches the card to Finished at the same moment.
 
+If nobody presses Done, the card counts as free again 60 minutes after the cycle ended, so a forgotten load doesn't block the summary or the waiting line forever.
+
 Related: [[Data Model]], [[Cycle Modes and Temperature]]

@@ -4,7 +4,7 @@
 - Wed 2 Dec (later): Dahlia blocks, Demo practice block, feedback from Hilmi built in, read the official terms, git history
 - Thu 4 Dec: photo on broken reports, settings matched to the real machines from photos, design pass
 - Fri 5 Dec: security fix and headers, pushed to GitHub
-- Sat 5 - Sun 6 Dec: real-user proof, demo video, feature freeze on Sunday
-- Mon 7 Dec: final check, submit early
+- Sun 6 Dec: "Someone's using it" and "Updated X ago", AI photo check live on Vercel, Bahasa Melayu / English switch, QR posters, forgotten-Finished fix, new look with machine icons. Feature freeze.
+- Mon 7 Dec: light hover and tap animations, full re-check (closed a rule hole that could lock a machine), real-user record, submit early
 - Tue 8 Dec: spare morning, deadline 11:59am
 

@@ -1,0 +1,41 @@
+# Real users
+
+Everyone below lives in the Tualang or Dahlia blocks and is **not on the team**. My teammate Hilmi collected the answers through a Google Form on 6 Dec 2026. All seven agreed to have their first name used in the hackathon submission (confirmed 7 Dec 2026). Only first names are published here; full names and the original form screenshots are kept privately as evidence (`evidence/`, not in this repo).
+
+## Google Form: "Kolej Laundry: Tester Feedback" (7 responses, 6 Dec 2026)
+
+The form asked residents about the laundry machines in their block: how often they use them and what works or doesn't. This is what the app is built around.
+
+| # | First name | Block | Uses per week | Prefers | Washer | Dryer | What they like | What they dislike | OK to appear in video? |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Haiman | Tualang 1 | 1 | Both | 3/5 | 3/5 | – | – | Yes |
+| 2 | Amel | Dahlia 3 | 2 | Washer | 4/5 | 3/5 | "does not leave foul smell" | "less efficient" | No |
+| 3 | Alya | Dahlia 2 | 1 | Washer | 4/5 | 1/5 | "washer is close to my dorm" | "dryer leaves clothes damp" | Yes |
+| 4 | Amni | Dahlia 1 | 1 | Both | 4/5 | 3/5 | "easy to use" | "clothes not dry enough" | No |
+| 5 | Afif | Tualang 2 | never | "nahh" | 5/5 | 2/5 | "good machine" | – | Yes |
+| 6 | Huda | Dahlia 2A | 1 | Washer | 5/5 | 5/5 | – | – | No |
+| 7 | Alif | Tualang 2 | 2 | Washer | 5/5 | 4/5 | "does the job properly" | "long queue time for dryer" | No |
+
+### What it tells us
+- 7 residents from 6 blocks (Tualang 1, Tualang 2, Dahlia 1, Dahlia 2, Dahlia 2A, Dahlia 3).
+- Average rating: washer 4.3/5, dryer 3.0/5. The dryer is the pain point: damp clothes (3 people) and a long dryer queue (1 person). With only one or two dryers per block, that is why the app has a waiting line, shows the dryer's time left, and lets people pick 45 or 90 minutes.
+- 4 use the machines once a week, 2 twice a week, 1 never.
+
+## Use of the live app
+Usage the database recorded (Practice block not counted; 2 Dec includes our own testing):
+
+| Date | Cycles started | Waiting-line joins |
+|---|---|---|
+| 2 Dec | 9 | 1 |
+| 3 Dec | 3 | – |
+| 4 Dec | 1 | – |
+| 7 Dec | 1 | – |
+
+- 4 Dec: a resident reported **Dahlia 1, Washer 1** broken with the reason "Door stuck", and a real cycle was started.
+- 7 Dec, 00:18: a cycle was started on **Tualang 2, Washer 1**.
+
+The app is anonymous (no login, only a nickname), so the database can't say who these users were.
+
+## Privacy
+- We only ask for a first name or nickname: no phone number, matric number or email.
+- Only first names that people agreed to share are published. Nobody appears in the demo video unless they said yes.

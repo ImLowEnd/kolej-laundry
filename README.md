@@ -41,6 +41,10 @@ phone (scans QR)
                            checked by database.rules.json
 ```
 
+## Real users
+
+Seven residents outside the team (Tualang 1 and 2, Dahlia 1, 2, 2A and 3) answered our laundry survey and agreed to have their first names used. Their answers, and the use the live app recorded, are in [REAL_USERS.md](REAL_USERS.md).
+
 ## Built with
 
 - One `index.html`: HTML, CSS and plain JavaScript, no build step

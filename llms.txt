@@ -6,7 +6,9 @@
 - Starting a machine: the same settings as the real machines. Washer: 30 min, Normal Hot / Normal Warm / Perm Press Warm / Delicates Cold. Dryer: 45 or 90 min, Low 38°C / Medium 62°C / High 78°C. No sensors: the app stores the end time and every phone counts down from it.
 - Waiting line: when all machines are busy, tap "Notify me". When one frees up, the first person in line has 5 minutes to claim it.
 - Privacy: only a first name or nickname is stored. No accounts, no email, no tracking.
-- Broken machines: report with a reason and an optional photo.
+- Broken machines: report with a reason and an optional photo; an AI vision check refuses photos that don't show a washer or dryer.
+- "Someone's using it": mark a machine that was started without the app by typing the minutes on its display. A forgotten Finished machine counts as free 60 minutes after it ends.
+- Bahasa Melayu / English switch.
 - Demo practice block (?block=DEMO) with short cycles for trying every feature.
 - Abuse protection: anonymous sign-in per device, one change per 10 seconds, all writes validated by database rules.
 - Built with plain HTML/CSS/JavaScript and Firebase (free Spark plan) for the ILMUcode "Jom Bina" challenge.
