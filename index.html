@@ -1222,6 +1222,7 @@
         // banners and errors
         couldntReach: "Couldn't reach the laundry status. Try again.",
         tooFast: "Too fast - wait 10 seconds and try again",
+        cantSave: "Couldn't save - the machine just changed. Check the card and try again.",
         stillConnecting: "Still connecting - one moment",
         privacyLink: "Privacy & terms",
         cantConnect: "Can't connect. Check internet.",
@@ -1362,6 +1363,7 @@
 
         couldntReach: "Tak dapat hubungi status dobi. Cuba lagi.",
         tooFast: "Terlalu cepat - tunggu 10 saat dan cuba lagi",
+        cantSave: "Tak dapat simpan - status mesin baru berubah. Semak kad dan cuba lagi.",
         stillConnecting: "Masih sambung - kejap ya",
         privacyLink: "Privasi & terma",
         cantConnect: "Tak boleh sambung. Semak internet.",
@@ -1777,13 +1779,13 @@
         id: id,
         name: machineName(id),
         state: saved ? saved.state : "free",
-        endsAt: saved ? saved.endsAt : 0,
+        endsAt: saved ? Number(saved.endsAt) || 0 : 0,
         by: saved ? saved.by : null,
         temp: saved ? saved.temp : null,
         uid: saved ? saved.uid : null,
         other: saved ? saved.other === true : false,
         issue: saved ? saved.issue : null,
-        updatedAt: saved ? saved.updatedAt : 0,
+        updatedAt: saved ? Number(saved.updatedAt) || 0 : 0,
         photo: photo
       };
     }
@@ -2058,7 +2060,7 @@
         extras += '<img class="card-photo" src="' + escapeHTML(photoSrc) +
                   '" data-photo="' + id + '" alt="' +
                   escapeHTML(t("photoAlt", { name: m.name })) + '">';
-        if (m.photo.check && m.photo.check.machine) {
+        if (m.photo.check && m.photo.check.machine && typeof m.photo.check.summary === "string") {
           // the summary itself comes from the model in English; only
           // the label and the fault part are translated
           extras += '<div class="photo-check">' +
@@ -2227,8 +2229,9 @@
                 notifyUser(t("notifySoonTitle"),
                   t("notifySoonBody", { where: where }));
               }
-            } else if (left <= 0) {
-              // finished: alert once, then stop showing the banner
+            } else if (left <= 0 && left > -10 * min) {
+              // finished: alert once (only within 10 min of the end, not on
+              // every visit days later), then stop showing the banner
               if (!warnedSoon.has("end" + block.id + id + m.endsAt)) {
                 warnedSoon.add("end" + block.id + id + m.endsAt);
                 const where = block.demo
@@ -2291,7 +2294,9 @@
           return id + ":" + displayState(m) + ":" + m.endsAt + ":" +
                  (hold ? hold.uid + "@" + (hold.deadline > serverNow() ? hold.deadline : 0) : "-") +
                  ":" + (m.uid === me && !m.other && displayState(m) === "busy" &&
-                        m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow() ? "soon" : "");
+                        m.endsAt - serverNow() <= 3 * min && m.endsAt > serverNow() ? "soon" : "") +
+                 // flips when the owner-only 10 minutes end, so Done appears for everyone
+                 ":" + (serverNow() >= m.endsAt + 10 * min ? "p" : "");
         });
         const waiting = turns.waiting.map(function (w) {
           return w.uid + "#" + w.position;
@@ -2396,15 +2401,19 @@
     // 'machine' replaces the old node (not merged). Free/broken machines
     // omit endsAt and by. 'extra' (optional) adds more paths to the same
     // update — used to clear my queue entry when I start a machine.
+    let lastWriteAt = 0;   // to tell "too fast" apart from other refusals
     function writeMachine(blockId, id, machine, extra) {
+      const tooSoon = Date.now() - lastWriteAt < 10000;
+      lastWriteAt = Date.now();
       const changes = {};
       changes["blocks/" + blockId + "/" + id] = machine;
       changes["actions/" + auth.currentUser.uid] = serverTimestamp();
       Object.assign(changes, extra || {});
       const p = update(ref(db), changes);
       p.catch(function () {
-        // The rules allow one write per device per 10 seconds.
-        showBanner(t("tooFast"));
+        // The rules allow one write per device per 10 seconds; any other
+        // refusal means the machine changed (someone else got there first).
+        showBanner(tooSoon ? t("tooFast") : t("cantSave"));
       });
       return p;   // callers use it to re-enable their button
     }
@@ -2837,11 +2846,11 @@
     // or I could start a second machine while mine still runs.
     // (No slot in the DEMO practice block, starts there never fill one.)
     function setFreeAndClearSlot(blockId, id) {
+      // Done only appears after the cycle ended, when the one-machine slot
+      // (= that cycle's end time) has already expired, so the slot is left
+      // alone. Resetting it here let people start a second washer while
+      // another of theirs was still running.
       const extra = {};
-      const mine = machineAt(blockId, id).uid === auth.currentUser.uid;
-      if (mine && !isDemo(blockId)) {
-        extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
-      }
       // return the write's promise so the tapped button can go busy
       return writeMachine(blockId, id, {
         state: "free",
@@ -3061,6 +3070,7 @@
     let photosUnsub = null;
     function listenPhotos(blockId) {
       if (photosUnsub) photosUnsub();
+      photosData = null;   // don't show the previous block's photos meanwhile
       photosUnsub = onValue(ref(db, "photos/" + blockId), function (snap) {
         photosData = snap.val() || {};
         render();
