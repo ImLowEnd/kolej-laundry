@@ -779,6 +779,7 @@
     }
     .group-h:first-child { margin-top: 0; }   /* demo notice keeps its spacing */
 
+    footer .footer-link { display: inline-block; min-height: 44px; line-height: 44px; color: inherit; }
     footer {
       max-width: 600px;
       margin: 0 auto;
@@ -974,8 +975,8 @@
   <noscript>
     <div class="no-js-msg">Kolej Laundry needs JavaScript turned on to show live machine status.</div>
   </noscript>
-  <div id="banner"></div>
-  <div id="soon-banner"></div>
+  <div id="banner" role="alert"></div>
+  <div id="soon-banner" role="status"></div>
   <div id="offline-note" role="status" data-i18n="offlineNote">Reconnecting… status may be out of date</div>
 
   <header>
@@ -1066,6 +1067,7 @@
   <footer>
     <div data-i18n="footerLine">Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine</div>
     <div id="stats-line"></div>
+    <div><a class="footer-link" href="/privacy.html" data-i18n="privacyLink">Privacy &amp; terms</a></div>
   </footer>
 
   <script type="module">
@@ -1221,6 +1223,7 @@
         couldntReach: "Couldn't reach the laundry status. Try again.",
         tooFast: "Too fast - wait 10 seconds and try again",
         stillConnecting: "Still connecting - one moment",
+        privacyLink: "Privacy & terms",
         cantConnect: "Can't connect. Check internet.",
         cantLoadMachines: "Can't load machines. Try again later.",
         cantLoadQueues: "Can't load waiting lines.",
@@ -1360,6 +1363,7 @@
         couldntReach: "Tak dapat hubungi status dobi. Cuba lagi.",
         tooFast: "Terlalu cepat - tunggu 10 saat dan cuba lagi",
         stillConnecting: "Masih sambung - kejap ya",
+        privacyLink: "Privasi & terma",
         cantConnect: "Tak boleh sambung. Semak internet.",
         cantLoadMachines: "Tak boleh muatkan mesin. Cuba lagi nanti.",
         cantLoadQueues: "Tak boleh muatkan barisan tunggu.",
@@ -2461,6 +2465,32 @@
       if (isDryer) tip.textContent = t(settings[modal.temp].tipKey);
     }
 
+    // Keyboard users: move focus into a sheet when it opens, and back to
+    // the button that opened it when it closes (if that button still exists).
+    // render() may rebuild the cards while the sheet is open, so the
+    // opener is also remembered by its machine + action to find it again.
+    let focusBeforeSheet = null;
+    let focusKey = null;
+    function focusIntoSheet(sheet) {
+      focusBeforeSheet = document.activeElement;
+      focusKey = focusBeforeSheet && focusBeforeSheet.dataset
+        ? { machine: focusBeforeSheet.dataset.machine, action: focusBeforeSheet.dataset.action }
+        : null;
+      const first = sheet.querySelector("button:not([disabled])");
+      if (first) first.focus();
+    }
+    function restoreFocus() {
+      let target = focusBeforeSheet && document.contains(focusBeforeSheet) ? focusBeforeSheet : null;
+      if (!target && focusKey && focusKey.machine && focusKey.action) {
+        target = document.querySelector('#machines button[data-machine="' + focusKey.machine +
+                                        '"][data-action="' + focusKey.action + '"]');
+      }
+      if (target) target.focus();
+      else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      focusBeforeSheet = null;
+      focusKey = null;
+    }
+
     function openModal(id) {
       // One washer + one dryer per person: if my slot of this type is
       // still running, the Start sheet won't even open.
@@ -2475,11 +2505,13 @@
       modal.temp = DEFAULT_TEMP;
       renderPills();
       overlayEl.classList.add("open");
+      focusIntoSheet(sheetEl);
     }
 
     function closeModal() {
       overlayEl.classList.remove("open");
       modal.machine = null;
+      restoreFocus();
     }
 
     // Pill taps: select a time or temperature and redraw just the pills.
@@ -2576,11 +2608,13 @@
       renderReasonPills();
       renderReportPhotoUI();
       reportOverlayEl.classList.add("open");
+      focusIntoSheet(reportSheetEl);
     }
 
     function closeReportSheet() {
       reportOverlayEl.classList.remove("open");
       reportSheet.machine = null;
+      restoreFocus();
     }
 
     // Reason pill taps: pick one and redraw (also re-checks whether the
@@ -2865,10 +2899,14 @@
       photoViewEl.appendChild(big);
       photoViewEl.classList.add("open");
     });
-    // Tapping anywhere on the overlay closes it again.
-    photoViewEl.addEventListener("click", function () {
+    // Tapping anywhere on the overlay (or Escape) closes it again.
+    function closePhotoView() {
       photoViewEl.classList.remove("open");
       photoViewEl.innerHTML = "";
+    }
+    photoViewEl.addEventListener("click", closePhotoView);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && photoViewEl.classList.contains("open")) closePhotoView();
     });
 
     // One click listener on the whole list. Each button carries
