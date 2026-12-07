@@ -15,7 +15,7 @@ Three common checklists (legal, phone interruptions, hacking) run against the li
 | Alt text | ✅ Every image has alt text; decorative SVGs are hidden from screen readers |
 | Colour contrast | 🔧 Light-theme grey text was 3.75–4.21:1, now ≥ 5.5:1 (dark theme ≥ 5.6:1) |
 | Keyboard navigation | 🔧 Focus moves into the Start/Report sheet when it opens and back to the button when it closes; Escape closes sheets and the full-size photo; banners are announced to screen readers |
-| Business details | ✅ Privacy page: student hackathon project, not connected to UTM, the colleges or the machine operator |
+| Business details | ✅ Privacy page: student hackathon project, not connected to UiTM, the colleges or the machine operator |
 | Kids' data | ➖ For university residents; no personal data beyond a nickname |
 | Licensed fonts/images | ✅ System fonts only; all icons are our own inline SVG; `og.png` and `favicon.svg` made by us |
 | Data deletion request | 🔧 Explained on the privacy page: clear site data on the phone; database removal via a GitHub issue or the team |
