@@ -32,4 +32,6 @@ Things I checked, and what happened:
 - report photos: attach, thumbnail, full view, cleared on Fixed; rules refuse non-JPEG, oversized, fake check results and other people's IDs
 - ILMU vision API read a real washer photo correctly (Speed Queen, rinse light on, no fault) in 0.5 s
 
-Still to do: a full test from a real phone on mobile data.
+- 7 Dec: 29 live attacks on the rules, all refused; every flow tested on Demo with two users (start, too fast, queue join/claim, someone's using it, report, fixed, BM/EN, dark); light-theme contrast fixed to ≥ 5.5:1
+- 7 Dec: residents used it on their own phones over mobile data (their screenshots show 4G/5G) — see `REAL_USERS.md`
+- 8 Dec: report-then-fix trick closed and photo made required; 12 more live rule tests passed; code review fixed the Done button after the owner's 10 minutes, a one-machine-limit bypass, a stale "done" alert and the error text; AI photo check hardened and re-tested with a real washer photo

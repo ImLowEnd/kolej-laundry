@@ -17,4 +17,6 @@ Feedback from residents who aren't on the team goes below as it comes in, since 
 ## From residents
 On 6 Dec Hilmi ran a Google Form about the laundry machines. Seven residents from six blocks answered: Haiman, Alya and Afif (who agreed to be named and to appear in the video) and four more listed as Resident A to D. Washers got 4.3/5 on average and dryers 3.0/5: damp clothes and a long dryer queue were the complaints. Full table in `REAL_USERS.md`.
 
+On 7 Dec six residents used the live app and filled in an "I used it" form (nickname, block, what they did, one sentence, consent) with a screenshot from their own phone. Five agreed to be named: Kyroz, Solihin, Adrian, Amsyar and Umar. Amsyar: "The app helps me to save my time to check whether any washers or dryers are available and avoid queue cutting."
+
 Related: [[Judging]], [[Waiting Line]], [[Abuse Protection]]

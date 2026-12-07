@@ -44,10 +44,11 @@ Usage the database recorded (Practice block not counted; 2 Dec includes our own 
 | 2 Dec | 9 | 1 |
 | 3 Dec | 3 | – |
 | 4 Dec | 1 | – |
-| 7 Dec | 7 | – |
+| 7 Dec | 9 | 2 |
+| 8 Dec (until 02:00) | 1 | – |
 
 - 4 Dec: a resident reported **Dahlia 1, Washer 1** broken with the reason "Door stuck", and a real cycle was started.
-- 7 Dec: **7 cycles in one day across four blocks**: Tualang 2 Washer 1 (00:18), Dahlia 2A Washer 1 (11:12), Tualang 3 Washer 2 (14:38), Dahlia 1 Washer 1 (17:34), Tualang 3 Washer 1 (21:47) and Tualang 1 Washer 2 (21:57), among others. Tualang 1 Washer 1 was also reported "Won't start" at 07:46.
+- 7 Dec: **9 cycles in one day across five blocks**: Tualang 2 Washer 1 (00:18), Dahlia 2A Washer 1 (11:12), Tualang 3 Washer 2 (14:38), Dahlia 1 Washer 1 (17:34), Tualang 3 Washer 1 (21:47) and Tualang 1 Washer 2 (21:57), among others. Tualang 1 Washer 1 was also reported "Won't start" at 07:46.
 
 The app is anonymous (no login, only a nickname), so the database can't say who these users were.
 

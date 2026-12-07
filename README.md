@@ -66,7 +66,7 @@ phone (scans QR)
 
 ## Real users
 
-Seven residents outside the team (Tualang 1 and 2, Dahlia 1, 2, 2A and 3) answered our laundry survey. Those who agreed are named; the rest use placeholders. Their answers, and the use the live app recorded, are in [REAL_USERS.md](REAL_USERS.md).
+Seven residents outside the team (Tualang 1 and 2, Dahlia 1, 2, 2A and 3) answered our laundry survey. Six residents then used the live app and filled in an "I used it" form with a screenshot from their own phone, and the database recorded 9 real cycles on 7 Dec across five blocks. Those who agreed are named; the rest use placeholders. Everything is in [REAL_USERS.md](REAL_USERS.md).
 
 ## Built with
 
@@ -77,7 +77,7 @@ Seven residents outside the team (Tualang 1 and 2, Dahlia 1, 2, 2A and 3) answer
 ## Safety and privacy
 
 - The only personal data is a nickname (up to 20 characters). No email, phone number or student ID.
-- `database.rules.json` checks every write on the server: valid values only, one change per phone every 10 seconds, you can only remove yourself from the line, and nobody else can take over your running machine.
+- `database.rules.json` checks every write on the server: valid values only, one change per phone every 10 seconds, you can only add or remove yourself in the line, nobody else can touch your machine while it runs, and a broken report must include a photo.
 - Names are escaped before they're shown, so typed HTML does nothing.
 
 ## Run it locally

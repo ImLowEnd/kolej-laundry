@@ -712,7 +712,7 @@
     #report-go:disabled { opacity: 0.5; cursor: default; }
     .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
 
-    /* ---- Optional photo in the broken-report sheet ---- */
+    /* ---- Required photo in the broken-report sheet ---- */
     #photo-area { margin-top: 12px; display: grid; gap: 8px; }
     #photo-add {
       min-height: 44px;            /* same touch size as the other buttons */
@@ -1048,7 +1048,7 @@
   <div id="report-sheet" role="dialog" aria-modal="true" aria-labelledby="report-title">
     <h2 id="report-title">What's wrong?</h2>
     <div class="pill-row" id="report-pills"></div>
-    <!-- Optional photo, checked by the AI worker before it is attached -->
+    <!-- Required photo (proof), checked by the AI photo check before it is attached -->
     <div id="photo-area">
       <button id="photo-add" type="button" data-i18n="photoAdd">Add a photo (required)</button>
       <input type="file" id="photo-file" accept="image/*" capture="environment" hidden>
@@ -1220,7 +1220,6 @@
         photoAttached: "Photo attached.",
 
         // banners and errors
-        couldntReach: "Couldn't reach the laundry status. Try again.",
         tooFast: "Too fast - wait 10 seconds and try again",
         cantSave: "Couldn't save - the machine just changed. Check the card and try again.",
         stillConnecting: "Still connecting - one moment",
@@ -1361,7 +1360,6 @@
         photoCheckFailed: "Tak dapat semak gambar, ia akan dilampirkan tanpa semakan.",
         photoAttached: "Gambar dilampirkan.",
 
-        couldntReach: "Tak dapat hubungi status dobi. Cuba lagi.",
         tooFast: "Terlalu cepat - tunggu 10 saat dan cuba lagi",
         cantSave: "Tak dapat simpan - status mesin baru berubah. Semak kad dan cuba lagi.",
         stillConnecting: "Masih sambung - kejap ya",
@@ -2052,7 +2050,7 @@
         ? '<div class="small-links">' + reportLink + otherLink + '</div>'
         : reportLink;
 
-      // Optional photo + AI check result, only on broken cards.
+      // Report photo + AI check result, only on broken cards.
       // The src is both validated (plain JPEG data URL) and escaped, so
       // a tampered photo value in the database can't inject HTML.
       const photoSrc = m.photo ? safePhotoSrc(m.photo.img) : null;
@@ -2638,7 +2636,7 @@
       renderReportPhotoUI();
     });
 
-    // ---- Optional photo for the broken report ----
+    // ---- Required photo for the broken report (proof) ----
     // The photo is shrunk on the phone, sent to the worker for an AI
     // check, and only written to the database together with the report.
     // pickedPhoto = { img: dataUrl, check: verdictOrFalse }
@@ -2672,7 +2670,7 @@
         reportSheet.reason === null || !pickedPhoto || checking;
     }
 
-    // "Add a photo (optional)" opens the phone's camera / gallery.
+    // "Add a photo (required)" opens the phone's camera / gallery.
     photoAddEl.addEventListener("click", function () {
       photoFileEl.value = "";    // so picking the same photo twice re-fires change
       photoFileEl.click();
