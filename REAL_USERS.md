@@ -21,6 +21,21 @@ The form asked residents about the laundry machines in their block: how often th
 - Average rating: washer 4.3/5, dryer 3.0/5. The dryer is the pain point: damp clothes (3 people) and a long dryer queue (1 person). With only one or two dryers per block, that is why the app has a waiting line, shows the dryer's time left, and lets people pick 45 or 90 minutes.
 - 4 use the machines once a week, 2 twice a week, 1 never.
 
+## App users: Google Form "Kolej Tualang – I used it" (6 responses, 7 Dec 2026)
+
+Residents outside the team who used the live app, each with a screenshot of the app on their own phone (kept privately as evidence). Five agreed to have their nickname and sentence used; one said no and is listed without either.
+
+| # | Nickname | Block | What they did | Their sentence | Matches the database |
+|---|---|---|---|---|---|
+| 1 | Kyroz | Tualang 1 | Pressed Start | "Simple yet effective" | |
+| 2 | Solihin | Tualang 1 | Pressed Start | "good" | Tualang 1 Washer 2 (screenshot 14:52) |
+| 3 | Adrian | Tualang 3 | Pressed Start | "One of the most convenient apps to save time" | Tualang 3 Washer 2, 14:38 |
+| 4 | Amsyar | Tualang 3 | Pressed Start | "The app helps me to save my time to check whether any washers or dryers are available and avoid queue cutting" | Tualang 3 Washer 1, 21:47 |
+| 5 | Umar | Tualang 1 | Checked free machines | "Goat" | |
+| 6 | Resident E (no consent to be named) | Dahlia 2 | Pressed Start | – | Dahlia 2A Washer 1, 11:12 |
+
+"Matches the database" = the cycle in their screenshot is the same machine and time the database recorded.
+
 ## Use of the live app
 Usage the database recorded (Practice block not counted; 2 Dec includes our own testing):
 
