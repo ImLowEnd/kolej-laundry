@@ -1050,7 +1050,7 @@
     <div class="pill-row" id="report-pills"></div>
     <!-- Optional photo, checked by the AI worker before it is attached -->
     <div id="photo-area">
-      <button id="photo-add" type="button" data-i18n="photoAdd">Add a photo (optional)</button>
+      <button id="photo-add" type="button" data-i18n="photoAdd">Add a photo (required)</button>
       <input type="file" id="photo-file" accept="image/*" capture="environment" hidden>
       <img id="photo-thumb" alt="" hidden>
       <div id="photo-note" hidden></div>
@@ -1109,7 +1109,7 @@
         cancel: "Cancel",
         start: "Start",
         report: "Report",
-        photoAdd: "Add a photo (optional)",
+        photoAdd: "Add a photo (required)",
         reportPhotoAria: "Report photo",
         footerLine: "Washer 30 min (RM3) · Dryer 45 min per RM3 · Payment stays at the machine",
 
@@ -1265,7 +1265,7 @@
         cancel: "Batal",
         start: "Mula",
         report: "Lapor",
-        photoAdd: "Tambah gambar (tak wajib)",
+        photoAdd: "Tambah gambar (wajib)",
         reportPhotoAria: "Gambar laporan",
         footerLine: "Mesin basuh 30 minit (RM3) · Pengering 45 minit setiap RM3 · Bayar dekat mesin",
 
@@ -2030,9 +2030,11 @@
         buttons += '<button class="btn-fixed" data-machine="' + id + '" data-action="fixed">' + t("fixed") + '</button>';
       }
       // "Report broken" is a small text link below the main button
-      // (not on broken cards — they get Fixed instead).
+      // (not on broken cards — they get Fixed instead, and not on someone
+      // else's running cycle: the rules only let its owner change it).
+      const othersRunning = state === "busy" && m.other !== true && m.uid !== me;
       let reportLink = "";
-      if (state !== "broken") {
+      if (state !== "broken" && !othersRunning) {
         reportLink = '<button class="btn-report" data-machine="' + id +
                      '" data-action="report">' + t("reportBroken") + '</button>';
       }
@@ -2655,9 +2657,10 @@
                   ? t("photoCheckFailed")
                   : t("photoAttached")));
       }
-      // Report is unusable without a reason, and while the check runs.
+      // Report needs a reason AND a photo as proof (the rules demand it
+      // too), and waits while the AI check runs.
       document.getElementById("report-go").disabled =
-        reportSheet.reason === null || checking;
+        reportSheet.reason === null || !pickedPhoto || checking;
     }
 
     // "Add a photo (optional)" opens the phone's camera / gallery.
@@ -2803,6 +2806,7 @@
       const id = reportSheet.machine;
       const reason = reportSheet.reason;
       if (id === null || !reason) return;           // nothing picked
+      if (!pickedPhoto || !pickedPhoto.img) return; // a photo is required as proof
       const extra = photoChange(currentBlock, id);
       pickedPhoto = null;                           // already going into the update
       closeReportSheet();

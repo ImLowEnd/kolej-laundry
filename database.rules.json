@@ -16,9 +16,10 @@
           // actions/<its uid> with the server time. The actions rule below
           // limits that stamp to once per 10 s, so this rate-limits every device.
           // 1) Rate limit: same update must stamp actions/<uid> with server time.
-          // 2) Owner protection: while a cycle runs and for 10 min after it ends,
-          //    only the person who started it may change it; others may only
-          //    report it broken.
+          // 2) Owner protection: while a cycle runs, only the person who started
+          //    it may change it (no one else, not even "broken", so nobody can
+          //    report-then-fix a running machine to make it look free). For 10 min
+          //    after it ends, others may only report it broken.
           // 3) One running washer and one running dryer per person: starting a
           //    machine needs your active/<uid>/<type> slot empty or expired, and
           //    the same update must fill it with this cycle's end time.
@@ -26,12 +27,14 @@
           // 4) A busy machine must have an end time (endsAt), otherwise it
           //    would stay busy and owner-locked forever. A normal busy
           //    machine (not "Someone's using it") also needs a name (by).
+          //    A broken report must include a photo as proof, saved in the
+          //    same update (photos/<block>/<machine> stamped with server time).
           // 5) "Someone's using it" (other: true): a person saw the machine running
           //    without anyone pressing Start and typed the time on its display.
           //    It is nobody's cycle, so it uses no active slot, and anyone may
           //    correct or clear it (owner protection doesn't apply).
-          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('other').val() !== true && data.child('uid').val() !== auth.uid && data.child('endsAt').isNumber() && now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken') && (newData.child('state').val() !== 'busy' || $block === 'DEMO' || newData.child('other').val() === true || ($machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || (!$machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
-          ".validate": "$machine.matches(/^(w[1-4]|d[12])$/) && newData.hasChildren(['state', 'uid', 'updatedAt']) && (newData.child('state').val() !== 'busy' || newData.hasChild('endsAt')) && (newData.child('state').val() !== 'busy' || newData.child('other').val() === true || newData.hasChild('by'))",
+          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('actions').child(auth.uid).val() === now && !(data.child('state').val() === 'busy' && data.child('other').val() !== true && data.child('uid').val() !== auth.uid && data.child('endsAt').isNumber() && (now < data.child('endsAt').val() || (now < data.child('endsAt').val() + 600000 && newData.child('state').val() !== 'broken'))) && (newData.child('state').val() !== 'busy' || $block === 'DEMO' || newData.child('other').val() === true || ($machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('dryer').exists() || root.child('active').child(auth.uid).child('dryer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('dryer').val() === newData.child('endsAt').val()) || (!$machine.beginsWith('d') && (!root.child('active').child(auth.uid).child('washer').exists() || root.child('active').child(auth.uid).child('washer').val() < now) && newData.parent().parent().parent().child('active').child(auth.uid).child('washer').val() === newData.child('endsAt').val()))",
+          ".validate": "$machine.matches(/^(w[1-4]|d[12])$/) && newData.hasChildren(['state', 'uid', 'updatedAt']) && (newData.child('state').val() !== 'busy' || newData.hasChild('endsAt')) && (newData.child('state').val() !== 'busy' || newData.child('other').val() === true || newData.hasChild('by')) && (newData.child('state').val() !== 'broken' || newData.parent().parent().parent().child('photos').child($block).child($machine).child('at').val() === now)",
           "state":     { ".validate": "newData.val() === 'free' || newData.val() === 'busy' || newData.val() === 'broken'" },
           "uid":       { ".validate": "newData.val() === auth.uid" },
           "updatedAt": { ".validate": "newData.val() === now" },

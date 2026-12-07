@@ -17,4 +17,6 @@ On 7 Dec I found another one: a busy record with no end time was accepted, and b
 
 On 7 Dec I re-ran 29 attacks and normal actions against the live database (no end time, no name, 2-hour cycle, extra field, made-up block or machine, someone else's ID, no rate stamp, deleting, long name, bad setting, joining the line as someone else, faking the usage counter, HTML in a photo, a 3-hour slot, reading other people's data, skipping the one-machine limit, two writes in 10 seconds, taking over or restarting someone's running machine). Every attack was refused and every normal action still worked.
 
+On 8 Dec the team spotted one more trick: report someone's running machine broken, then press Fixed, so it looked free while their clothes were inside. Now nobody but the owner can change a running cycle, and every broken report must include a photo as proof.
+
 Related: [[Abuse Protection]]
