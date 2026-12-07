@@ -32,7 +32,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://kolej-laundry-check.vercel.app; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://kolej-laundry-check.vercel.app; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
             },
             {
               "key": "X-Content-Type-Options",
@@ -118,7 +118,7 @@
           "headers": [
             {
               "key": "Content-Security-Policy",
-              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://kolej-laundry-check.vercel.app; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+              "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://*.firebasedatabase.app https://*.firebaseio.com; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://kolej-laundry-check.vercel.app; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src https://laundry-hackaton-1.firebaseapp.com https://*.firebasedatabase.app; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
             },
             {
               "key": "X-Content-Type-Options",
