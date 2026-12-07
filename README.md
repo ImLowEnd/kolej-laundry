@@ -1,10 +1,31 @@
-![Kolej Laundry logo: the name next to a washing machine icon](banner.png)
+<p align="center">
+  <img src="banner.png" alt="Kolej Laundry logo: the name next to a washing machine icon">
+</p>
 
-# Kolej Laundry
+<h1 align="center">Kolej Laundry</h1>
 
-Live washer and dryer status for the Tualang and Dahlia residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
+<p align="center">
+  Live washer and dryer status for the Tualang and Dahlia residence blocks (UiTM),<br>
+  with a fair waiting line for when every machine is taken.
+</p>
 
-**Live:** https://kolej-laundry.web.app
+<p align="center">
+  <a href="https://kolej-laundry.web.app"><b>Open the live app</b></a> ·
+  <a href="https://kolej-laundry.web.app/?block=DEMO">Try the Demo block</a> ·
+  <a href="REAL_USERS.md">Real users</a> ·
+  <a href="https://kolej-laundry.web.app/privacy.html">Privacy</a>
+</p>
+
+<p align="center">
+  <img alt="Built for ILMUcode Jom Bina" src="https://img.shields.io/badge/ILMUcode-Jom%20Bina%202026-15803d">
+  <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Hosting%20%7C%20Realtime%20DB-1d2433">
+  <img alt="No build step" src="https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20JS-1d2433">
+  <img alt="Languages" src="https://img.shields.io/badge/languages-BM%20%7C%20EN-15803d">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots.png" alt="Three phone screenshots of the app: machine cards with free and in-use washers, the dark theme with a broken washer and a free dryer, and the Start sheet with dryer time and temperature" width="820">
+</p>
 
 ## The problem
 
