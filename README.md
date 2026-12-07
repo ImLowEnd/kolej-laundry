@@ -49,6 +49,7 @@ Seven residents outside the team (Tualang 1 and 2, Dahlia 1, 2, 2A and 3) answer
 
 - One `index.html`: HTML, CSS and plain JavaScript, no build step
 - Firebase Hosting, Realtime Database (Singapore) and anonymous auth, all on the free Spark plan
+- One small Vercel function (free Hobby plan) for the AI photo check
 
 ## Safety and privacy
 

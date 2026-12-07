@@ -66,7 +66,7 @@
       --danger: #b91c1c;
       --bg: #f1f2f3;
       --text: var(--ink);
-      --muted: #777c85;
+      --muted: #5c616c;
       /* solid fallback-level grey: --muted mixes too light for small text
          on the light background (fails WCAG AA) */
       --muted-strong: #5b616e;
@@ -148,7 +148,9 @@
       :root {
         --line: color-mix(in srgb, var(--ink) 15%, var(--paper));
         --bg: color-mix(in srgb, var(--ink) 6%, var(--paper));
-        --muted: color-mix(in srgb, var(--ink) 60%, var(--paper));
+        /* 72% (not 60%) so small grey text passes WCAG AA 4.5:1 on the
+           light background too; the dark theme keeps 60% below */
+        --muted: color-mix(in srgb, var(--ink) 72%, var(--paper));
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
@@ -1687,7 +1689,9 @@
     }
 
     // Instant tap feedback: disable a button while its write is running.
-    // If the write fails, re-enable it and show the error banner.
+    // If the write fails, re-enable it. The write function itself shows
+    // the right banner ("Too fast", "Couldn't leave"...), so none here —
+    // a second banner would overwrite that message.
     function markBusy(btn, promise) {
       if (!btn || !promise || !promise.then) return;
       btn.disabled = true;           // block double-taps
@@ -1698,7 +1702,6 @@
       }, function () {
         btn.disabled = false;
         btn.removeAttribute("aria-busy");
-        showBanner(t("couldntReach"));
       });
     }
 
@@ -2790,12 +2793,15 @@
       }, extra);
     }
 
-    // "Done, collected" on MY machine: mark it free AND free my
-    // one-per-type slot, in the same update. (No slot in the DEMO
-    // practice block, because starts there never fill one.)
+    // "Done, collected": mark it free, and if it is MY machine also free
+    // my one-per-type slot in the same update. Collecting someone else's
+    // finished load (allowed after 10 min) must not clear my own slot,
+    // or I could start a second machine while mine still runs.
+    // (No slot in the DEMO practice block, starts there never fill one.)
     function setFreeAndClearSlot(blockId, id) {
       const extra = {};
-      if (!isDemo(blockId)) {
+      const mine = machineAt(blockId, id).uid === auth.currentUser.uid;
+      if (mine && !isDemo(blockId)) {
         extra["active/" + auth.currentUser.uid + "/" + machineType(id)] = serverTimestamp();
       }
       // return the write's promise so the tapped button can go busy
