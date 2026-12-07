@@ -1,3 +1,5 @@
+![Kolej Laundry logo: the name next to a washing machine icon](banner.png)
+
 # Kolej Laundry
 
 Live washer and dryer status for the Tualang and Dahlia residence blocks, with a waiting line for when every machine is taken. Built for ILMUcode: Jom Bina.
