@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = [
 const PROMPT = 'You check photos sent with "machine broken" reports in a student laundry room. Answer ONLY with JSON, no other text: {"machine":"washer"|"dryer"|"none","visible_fault":true|false,"summary":"max 15 words: what is visible, e.g. error code on display, door damage, water leak, out-of-order note"}. machine is "none" if the photo does not clearly show a washing machine or tumble dryer, or if it is blank, a plain colour, too dark or too blurry. Only describe what is really visible; never guess a fault. If you see no fault, visible_fault is false. Do not describe people.';
 
 const MAX_IMAGE_CHARS = 280000;   // about 200 KB of photo data
-const CHECK_TIMEOUT_MS = 15000;  // give the model 15 seconds, then give up
+const CHECK_TIMEOUT_MS = 9000;   // give the model 9 seconds (the page gives up at 10 s)
 
 // Models to try, in order: primary first, fallback second.
 const MODELS = ["ilmu-vision-v1.3", "ilmu-glm-5.3"];
@@ -68,6 +68,11 @@ export async function POST(request) {
   if (tooManyRequests(clientIp(request))) {
     return reply({ error: "too_many" }, 429, origin);
   }
+  // A shared cap for all callers on this instance, so a script that fakes
+  // our Origin from many addresses can't burn through the ILMU tokens.
+  if (overGlobalCap()) {
+    return reply({ error: "too_many" }, 429, origin);
+  }
 
   // The body must be JSON like { "image": "<base64 jpeg>" }.
   let body;
@@ -81,6 +86,11 @@ export async function POST(request) {
   }
   if (body.image.length > MAX_IMAGE_CHARS) {
     return reply({ error: "too_large" }, 413, origin);
+  }
+  // Must look like base64 JPEG data (JPEG files always start with /9j/ in
+  // base64), so junk never reaches the paid model.
+  if (!/^\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(body.image)) {
+    return reply({ error: "bad_request" }, 400, origin);
   }
 
   // Ask the model to look at the photo. One 15 second budget covers all
@@ -119,6 +129,9 @@ export async function POST(request) {
         if (!response.ok) {
           // log only the model and status code (never the key or photo)
           console.error("ILMU " + MODELS[i] + " answered " + response.status);
+          // our request was rejected (4xx): the fallback would fail too, so
+          // don't pay twice. Only server errors / rate limits try the next model.
+          if (response.status < 500 && response.status !== 429) break;
           continue;                   // non-OK status -> try the next model
         }
         const data = await response.json();
@@ -156,6 +169,16 @@ function tooManyRequests(ip) {
 
 // The client IP, best effort: the first entry of x-forwarded-for
 // (set by Vercel's proxy), or "unknown" when the header is missing.
+// At most 20 checks per minute per instance, all callers together.
+let globalHits = [];
+function overGlobalCap() {
+  const now = Date.now();
+  globalHits = globalHits.filter(function (t) { return now - t < 60000; });
+  if (globalHits.length >= 20) return true;
+  globalHits.push(now);
+  return false;
+}
+
 function clientIp(request) {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
