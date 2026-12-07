@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/nVICo9hvUiQ"><b>Watch the demo video (1:54)</b></a> ·
   <a href="https://kolej-laundry.web.app"><b>Open the live app</b></a> ·
   <a href="https://kolej-laundry.web.app/?block=DEMO">Try the Demo block</a> ·
   <a href="REAL_USERS.md">Real users</a> ·
@@ -21,6 +22,10 @@
   <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Hosting%20%7C%20Realtime%20DB-1d2433">
   <img alt="No build step" src="https://img.shields.io/badge/stack-HTML%20%2B%20CSS%20%2B%20JS-1d2433">
   <img alt="Languages" src="https://img.shields.io/badge/languages-BM%20%7C%20EN-15803d">
+</p>
+
+<p align="center">
+  <a href="https://youtu.be/nVICo9hvUiQ"><img src="https://img.youtube.com/vi/nVICo9hvUiQ/hqdefault.jpg" alt="Demo video: Kolej Laundry, ILMUcode Jom Bina (1:54)" width="480"></a>
 </p>
 
 <p align="center">
